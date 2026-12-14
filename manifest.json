@@ -2,7 +2,7 @@
   "type": "plugin",
   "id": "io.edgeever.rich-format",
   "name": "Rich Text Format",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "apiVersion": "2",
   "settingsUi": "host",
   "description": "Add font color and text highlight color to EdgeEver Notes with an extensible formatting engine.",
