@@ -373,11 +373,15 @@ export class CodeBlockFormatEngine {
   private activeNoteId: string | null = null;
   private highlightStyle: HighlightVisualStyle = "soft";
   private disposed = false;
+  private readonly onActiveNoteChange?: (noteId: string | null) => void;
 
   constructor(
     private readonly context: PluginContext,
     private readonly registry: FormatFeatureRegistry,
-  ) {}
+    options?: { onActiveNoteChange?: (noteId: string | null) => void },
+  ) {
+    this.onActiveNoteChange = options?.onActiveNoteChange;
+  }
 
   async mount(highlightStyle: HighlightVisualStyle): Promise<void> {
     this.disposed = false;
@@ -434,15 +438,41 @@ export class CodeBlockFormatEngine {
     return shared;
   }
 
+  getNoteSpans(noteId: string): CodeBlockFormatSpan[] {
+    return (this.storeMap[noteId] ?? []).map((span) => ({
+      ...span,
+      payload: { ...span.payload },
+    }));
+  }
+
+  async restoreNoteSpans(noteId: string, spans: readonly CodeBlockFormatSpan[]): Promise<void> {
+    this.activeNoteId = noteId;
+    if (spans.length === 0) {
+      delete this.storeMap[noteId];
+    } else {
+      this.storeMap[noteId] = spans.map((span) => ({
+        ...span,
+        payload: { ...span.payload },
+      }));
+    }
+    await this.saveToStorage();
+    this.renderActiveNoteHighlights();
+  }
+
   async applyPatchToSelection(
     domSel: DomCodeBlockSelection,
     patch: FormatPatch | null,
-  ): Promise<{ changed: boolean }> {
+  ): Promise<{
+    changed: boolean;
+    noteId: string | null;
+    beforeSpans: CodeBlockFormatSpan[];
+    afterSpans: CodeBlockFormatSpan[];
+  }> {
     const noteId = await this.resolveActiveNoteId();
-    if (!noteId) return { changed: false };
+    if (!noteId) return { changed: false, noteId: null, beforeSpans: [], afterSpans: [] };
     this.activeNoteId = noteId;
 
-    const existingAll = this.storeMap[noteId] ?? [];
+    const existingAll = this.getNoteSpans(noteId);
     const blockHash = hashCodeBlockText(domSel.blockText);
 
     const belongsToBlock = (span: CodeBlockFormatSpan) =>
@@ -461,7 +491,9 @@ export class CodeBlockFormatEngine {
       patch,
     );
 
-    if (!changed) return { changed: false };
+    if (!changed) {
+      return { changed: false, noteId, beforeSpans: existingAll, afterSpans: existingAll };
+    }
 
     const mergedAll = [...otherBlockSpans, ...nextSpans];
     if (mergedAll.length === 0) {
@@ -472,26 +504,38 @@ export class CodeBlockFormatEngine {
 
     await this.saveToStorage();
     this.renderActiveNoteHighlights();
-    return { changed: true };
+    return {
+      changed: true,
+      noteId,
+      beforeSpans: existingAll,
+      afterSpans: this.getNoteSpans(noteId),
+    };
   }
 
-  async stripNoteFormats(noteId?: string): Promise<number> {
+  async stripNoteFormats(noteId?: string): Promise<{
+    count: number;
+    noteId: string | null;
+    beforeSpans: CodeBlockFormatSpan[];
+  }> {
     const targetId = noteId ?? (await this.resolveActiveNoteId());
-    if (!targetId) return 0;
-    const existing = this.storeMap[targetId];
-    if (!existing || existing.length === 0) return 0;
+    if (!targetId) return { count: 0, noteId: null, beforeSpans: [] };
+    const existing = this.getNoteSpans(targetId);
+    if (existing.length === 0) return { count: 0, noteId: targetId, beforeSpans: [] };
 
     const count = existing.length;
     delete this.storeMap[targetId];
     await this.saveToStorage();
     this.renderActiveNoteHighlights();
-    return count;
+    return { count, noteId: targetId, beforeSpans: existing };
   }
 
   async syncActiveNoteFromEditor(): Promise<void> {
     if (this.disposed) return;
     const noteId = await this.resolveActiveNoteId();
-    this.activeNoteId = noteId;
+    if (noteId !== this.activeNoteId) {
+      this.activeNoteId = noteId;
+      this.onActiveNoteChange?.(noteId);
+    }
     this.renderActiveNoteHighlights();
   }
 

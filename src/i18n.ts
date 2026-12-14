@@ -18,6 +18,10 @@ export interface Messages {
   quickHighlightCmd: string;
   clearSelectionStyleCmd: string;
   stripNoteStylesCmd: string;
+  undoFormatCmd: string;
+  redoFormatCmd: string;
+  nothingToUndo: string;
+  nothingToRedo: string;
   selectTextFirst: string;
   appliedFontColor: string;
   appliedHighlightColor: string;
@@ -55,6 +59,10 @@ const ZH_CN: Messages = {
   quickHighlightCmd: "快速应用文本高亮",
   clearSelectionStyleCmd: "清除选中文本颜色与高亮",
   stripNoteStylesCmd: "清除当前笔记全部颜色与高亮",
+  undoFormatCmd: "撤销上一次字体颜色/高亮操作",
+  redoFormatCmd: "重做字体颜色/高亮操作",
+  nothingToUndo: "没有可撤销的字体颜色或高亮操作。",
+  nothingToRedo: "没有可重做的字体颜色或高亮操作。",
   selectTextFirst: "请先在笔记中选中需要设置样式的文本。",
   appliedFontColor: "已应用字体颜色",
   appliedHighlightColor: "已应用文本突出显示",
@@ -114,6 +122,10 @@ const EN_US: Messages = {
   quickHighlightCmd: "Apply Quick Text Highlight",
   clearSelectionStyleCmd: "Clear Font & Highlight Colors on Selection",
   stripNoteStylesCmd: "Strip All Color & Highlight Styles in Current Note",
+  undoFormatCmd: "Undo Last Font Color / Highlight Change",
+  redoFormatCmd: "Redo Font Color / Highlight Change",
+  nothingToUndo: "Nothing to undo for text color or highlight.",
+  nothingToRedo: "Nothing to redo for text color or highlight.",
   selectTextFirst: "Select some text in the active note first.",
   appliedFontColor: "Font color applied",
   appliedHighlightColor: "Text highlight applied",

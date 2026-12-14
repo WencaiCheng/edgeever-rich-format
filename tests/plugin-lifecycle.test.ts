@@ -157,6 +157,8 @@ describe("built plugin bundle & manifest contract", () => {
     expect(mock.commands.has("apply-quick-highlight")).toBe(true);
     expect(mock.commands.has("clear-selection-styles")).toBe(true);
     expect(mock.commands.has("strip-note-styles")).toBe(true);
+    expect(mock.commands.has("undo-format")).toBe(true);
+    expect(mock.commands.has("redo-format")).toBe(true);
     expect(mock.panels.has("rich-format-studio")).toBe(true);
 
     // Apply quick font color -> red

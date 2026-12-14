@@ -602,9 +602,11 @@ class CodeBlockFormatEngine {
   activeNoteId = null;
   highlightStyle = "soft";
   disposed = false;
-  constructor(context, registry) {
+  onActiveNoteChange;
+  constructor(context, registry, options) {
     this.context = context;
     this.registry = registry;
+    this.onActiveNoteChange = options?.onActiveNoteChange;
   }
   async mount(highlightStyle) {
     this.disposed = false;
@@ -656,19 +658,39 @@ class CodeBlockFormatEngine {
     }
     return shared;
   }
+  getNoteSpans(noteId) {
+    return (this.storeMap[noteId] ?? []).map((span) => ({
+      ...span,
+      payload: { ...span.payload }
+    }));
+  }
+  async restoreNoteSpans(noteId, spans) {
+    this.activeNoteId = noteId;
+    if (spans.length === 0) {
+      delete this.storeMap[noteId];
+    } else {
+      this.storeMap[noteId] = spans.map((span) => ({
+        ...span,
+        payload: { ...span.payload }
+      }));
+    }
+    await this.saveToStorage();
+    this.renderActiveNoteHighlights();
+  }
   async applyPatchToSelection(domSel, patch) {
     const noteId = await this.resolveActiveNoteId();
     if (!noteId)
-      return { changed: false };
+      return { changed: false, noteId: null, beforeSpans: [], afterSpans: [] };
     this.activeNoteId = noteId;
-    const existingAll = this.storeMap[noteId] ?? [];
+    const existingAll = this.getNoteSpans(noteId);
     const blockHash = hashCodeBlockText(domSel.blockText);
     const belongsToBlock = (span) => span.blockHash === blockHash || span.blockIndex === domSel.blockIndex && resolveCodeBlockSpanOffsets(domSel.blockText, span) !== null;
     const otherBlockSpans = existingAll.filter((span) => !belongsToBlock(span));
     const thisBlockSpans = existingAll.filter(belongsToBlock);
     const { nextSpans, changed } = applyPatchToCodeBlockSpans(thisBlockSpans, domSel.start, domSel.end, domSel.blockIndex, domSel.blockText, patch);
-    if (!changed)
-      return { changed: false };
+    if (!changed) {
+      return { changed: false, noteId, beforeSpans: existingAll, afterSpans: existingAll };
+    }
     const mergedAll = [...otherBlockSpans, ...nextSpans];
     if (mergedAll.length === 0) {
       delete this.storeMap[noteId];
@@ -677,26 +699,34 @@ class CodeBlockFormatEngine {
     }
     await this.saveToStorage();
     this.renderActiveNoteHighlights();
-    return { changed: true };
+    return {
+      changed: true,
+      noteId,
+      beforeSpans: existingAll,
+      afterSpans: this.getNoteSpans(noteId)
+    };
   }
   async stripNoteFormats(noteId) {
     const targetId = noteId ?? await this.resolveActiveNoteId();
     if (!targetId)
-      return 0;
-    const existing = this.storeMap[targetId];
-    if (!existing || existing.length === 0)
-      return 0;
+      return { count: 0, noteId: null, beforeSpans: [] };
+    const existing = this.getNoteSpans(targetId);
+    if (existing.length === 0)
+      return { count: 0, noteId: targetId, beforeSpans: [] };
     const count = existing.length;
     delete this.storeMap[targetId];
     await this.saveToStorage();
     this.renderActiveNoteHighlights();
-    return count;
+    return { count, noteId: targetId, beforeSpans: existing };
   }
   async syncActiveNoteFromEditor() {
     if (this.disposed)
       return;
     const noteId = await this.resolveActiveNoteId();
-    this.activeNoteId = noteId;
+    if (noteId !== this.activeNoteId) {
+      this.activeNoteId = noteId;
+      this.onActiveNoteChange?.(noteId);
+    }
     this.renderActiveNoteHighlights();
   }
   renderActiveNoteHighlights() {
@@ -837,6 +867,155 @@ class CodeBlockFormatEngine {
     try {
       await this.context.storage.set(STORAGE_KEY_CODE_BLOCKS, this.storeMap);
     } catch {}
+  }
+}
+
+// src/core/format-history.ts
+var MAX_HISTORY_PER_NOTE = 50;
+function cloneSpans(spans) {
+  return spans.map((span) => ({
+    ...span,
+    payload: { ...span.payload }
+  }));
+}
+function cloneEntry(entry) {
+  return {
+    noteId: entry.noteId,
+    timestamp: entry.timestamp,
+    ...entry.markdown ? { markdown: { ...entry.markdown } } : {},
+    ...entry.codeBlock ? {
+      codeBlock: {
+        beforeSpans: cloneSpans(entry.codeBlock.beforeSpans),
+        afterSpans: cloneSpans(entry.codeBlock.afterSpans)
+      }
+    } : {}
+  };
+}
+
+class FormatHistoryManager {
+  stacks = new Map;
+  activeNoteId = null;
+  internalMutationDepth = 0;
+  setActiveNoteId(noteId) {
+    this.activeNoteId = noteId;
+  }
+  getActiveNoteId() {
+    return this.activeNoteId;
+  }
+  isInternalMutation() {
+    return this.internalMutationDepth > 0;
+  }
+  async runInternalMutation(fn) {
+    this.internalMutationDepth += 1;
+    try {
+      return await fn();
+    } finally {
+      this.internalMutationDepth = Math.max(0, this.internalMutationDepth - 1);
+    }
+  }
+  push(entry) {
+    if (!entry.markdown && !entry.codeBlock)
+      return;
+    this.activeNoteId = entry.noteId;
+    const stack = this.getOrCreateStack(entry.noteId);
+    stack.undo.push(cloneEntry(entry));
+    if (stack.undo.length > MAX_HISTORY_PER_NOTE) {
+      stack.undo.shift();
+    }
+    stack.redo = [];
+    stack.supersededByManualEdit = false;
+  }
+  markManualEdit(noteId) {
+    if (this.internalMutationDepth > 0)
+      return;
+    const targetId = noteId ?? this.activeNoteId;
+    if (!targetId)
+      return;
+    const stack = this.stacks.get(targetId);
+    if (!stack)
+      return;
+    stack.supersededByManualEdit = true;
+    stack.redo = [];
+  }
+  canUndoShortcut(noteId) {
+    const targetId = noteId ?? this.activeNoteId;
+    if (!targetId)
+      return false;
+    const stack = this.stacks.get(targetId);
+    return Boolean(stack && !stack.supersededByManualEdit && stack.undo.length > 0);
+  }
+  canRedoShortcut(noteId) {
+    const targetId = noteId ?? this.activeNoteId;
+    if (!targetId)
+      return false;
+    const stack = this.stacks.get(targetId);
+    return Boolean(stack && !stack.supersededByManualEdit && stack.redo.length > 0);
+  }
+  peekUndo(noteId) {
+    const targetId = noteId ?? this.activeNoteId;
+    if (!targetId)
+      return null;
+    const stack = this.stacks.get(targetId);
+    if (!stack || stack.undo.length === 0)
+      return null;
+    return stack.undo[stack.undo.length - 1];
+  }
+  peekRedo(noteId) {
+    const targetId = noteId ?? this.activeNoteId;
+    if (!targetId)
+      return null;
+    const stack = this.stacks.get(targetId);
+    if (!stack || stack.redo.length === 0)
+      return null;
+    return stack.redo[stack.redo.length - 1];
+  }
+  commitUndoPop(noteId) {
+    const stack = this.stacks.get(noteId);
+    if (!stack || stack.undo.length === 0)
+      return null;
+    const entry = stack.undo.pop();
+    stack.redo.push(entry);
+    stack.supersededByManualEdit = false;
+    return entry;
+  }
+  commitRedoPop(noteId) {
+    const stack = this.stacks.get(noteId);
+    if (!stack || stack.redo.length === 0)
+      return null;
+    const entry = stack.redo.pop();
+    stack.undo.push(entry);
+    stack.supersededByManualEdit = false;
+    return entry;
+  }
+  discardTopUndo(noteId) {
+    const stack = this.stacks.get(noteId);
+    if (!stack || stack.undo.length === 0)
+      return;
+    stack.undo.pop();
+  }
+  discardTopRedo(noteId) {
+    const stack = this.stacks.get(noteId);
+    if (!stack || stack.redo.length === 0)
+      return;
+    stack.redo.pop();
+  }
+  clearNote(noteId) {
+    this.stacks.delete(noteId);
+    if (this.activeNoteId === noteId) {
+      this.activeNoteId = null;
+    }
+  }
+  clearAll() {
+    this.stacks.clear();
+    this.activeNoteId = null;
+  }
+  getOrCreateStack(noteId) {
+    let stack = this.stacks.get(noteId);
+    if (!stack) {
+      stack = { undo: [], redo: [], supersededByManualEdit: false };
+      this.stacks.set(noteId, stack);
+    }
+    return stack;
   }
 }
 
@@ -1333,6 +1512,16 @@ class MarkdownFragmentBackend {
       return null;
     }
   }
+  async getDocumentMarkdown() {
+    try {
+      const doc = await this.context.editor.getDocument();
+      if (!doc)
+        return null;
+      return { noteId: doc.noteId, contentMarkdown: doc.contentMarkdown };
+    } catch {
+      return null;
+    }
+  }
   async inspectSelection() {
     const selection = await this.getSelection();
     if (!selection || selection.empty) {
@@ -1349,23 +1538,32 @@ class MarkdownFragmentBackend {
     if (selection.empty) {
       return { status: "empty-selection" };
     }
+    const beforeDoc = await this.getDocumentMarkdown();
     const source = selection.contentMarkdown || selection.text;
     const insideBlockquote = isDomSelectionInsideSingleBlockquote();
     const nextMarkdown = transformMarkdownSelection(source, patch, { insideBlockquote });
     if (nextMarkdown === source) {
-      return { status: "applied", changed: false, selection };
+      return { status: "applied", changed: false, selection, noteId: selection.noteId };
     }
     await this.context.editor.replaceSelection(nextMarkdown);
-    return { status: "applied", changed: true, selection };
+    const afterDoc = await this.getDocumentMarkdown();
+    return {
+      status: "applied",
+      changed: true,
+      selection,
+      noteId: afterDoc?.noteId ?? beforeDoc?.noteId ?? selection.noteId,
+      beforeMarkdown: beforeDoc?.contentMarkdown,
+      afterMarkdown: afterDoc?.contentMarkdown
+    };
   }
   async stripDocumentFormats() {
-    const doc = await this.context.editor.getDocument().catch(() => null);
+    const doc = await this.getDocumentMarkdown();
     if (!doc) {
       return { status: "no-editor" };
     }
     const { markdown, strippedCount } = stripAllFormatsInMarkdown(doc.contentMarkdown);
     if (strippedCount === 0 || markdown === doc.contentMarkdown) {
-      return { status: "unchanged" };
+      return { status: "unchanged", noteId: doc.noteId };
     }
     await this.context.editor.editMarkdown([
       {
@@ -1374,7 +1572,30 @@ class MarkdownFragmentBackend {
         text: markdown
       }
     ]);
-    return { status: "stripped", count: strippedCount };
+    return {
+      status: "stripped",
+      count: strippedCount,
+      noteId: doc.noteId,
+      beforeMarkdown: doc.contentMarkdown,
+      afterMarkdown: markdown
+    };
+  }
+  async restoreDocumentMarkdown(noteId, expectedCurrentMarkdown, targetMarkdown) {
+    const doc = await this.getDocumentMarkdown();
+    if (!doc || doc.noteId !== noteId)
+      return false;
+    if (doc.contentMarkdown !== expectedCurrentMarkdown)
+      return false;
+    if (doc.contentMarkdown === targetMarkdown)
+      return true;
+    await this.context.editor.editMarkdown([
+      {
+        from: 0,
+        to: doc.contentMarkdown.length,
+        text: targetMarkdown
+      }
+    ]);
+    return true;
   }
 }
 function resolveEditorFormatBackend(context) {
@@ -2287,6 +2508,10 @@ var ZH_CN = {
   quickHighlightCmd: "快速应用文本高亮",
   clearSelectionStyleCmd: "清除选中文本颜色与高亮",
   stripNoteStylesCmd: "清除当前笔记全部颜色与高亮",
+  undoFormatCmd: "撤销上一次字体颜色/高亮操作",
+  redoFormatCmd: "重做字体颜色/高亮操作",
+  nothingToUndo: "没有可撤销的字体颜色或高亮操作。",
+  nothingToRedo: "没有可重做的字体颜色或高亮操作。",
   selectTextFirst: "请先在笔记中选中需要设置样式的文本。",
   appliedFontColor: "已应用字体颜色",
   appliedHighlightColor: "已应用文本突出显示",
@@ -2345,6 +2570,10 @@ var EN_US = {
   quickHighlightCmd: "Apply Quick Text Highlight",
   clearSelectionStyleCmd: "Clear Font & Highlight Colors on Selection",
   stripNoteStylesCmd: "Strip All Color & Highlight Styles in Current Note",
+  undoFormatCmd: "Undo Last Font Color / Highlight Change",
+  redoFormatCmd: "Redo Font Color / Highlight Change",
+  nothingToUndo: "Nothing to undo for text color or highlight.",
+  nothingToRedo: "Nothing to redo for text color or highlight.",
   selectTextFirst: "Select some text in the active note first.",
   appliedFontColor: "Font color applied",
   appliedHighlightColor: "Text highlight applied",
@@ -2643,6 +2872,20 @@ function registerPluginCommands(context, controller) {
       await controller.stripCurrentNoteFormats();
     }
   }));
+  disposers.push(context.commands.register({
+    id: "undo-format",
+    title: messages.undoFormatCmd,
+    async run() {
+      await controller.undoLastFormat();
+    }
+  }));
+  disposers.push(context.commands.register({
+    id: "redo-format",
+    title: messages.redoFormatCmd,
+    async run() {
+      await controller.redoLastFormat();
+    }
+  }));
   return () => {
     for (const dispose of disposers.reverse()) {
       try {
@@ -2653,6 +2896,22 @@ function registerPluginCommands(context, controller) {
 }
 
 // src/host/format-controller.ts
+function restoreEditorFocus() {
+  if (typeof document === "undefined")
+    return;
+  const editor = document.querySelector(".ProseMirror[contenteditable='true']");
+  if (!editor)
+    return;
+  const active = document.activeElement;
+  if (active === editor || active && editor.contains(active))
+    return;
+  try {
+    editor.focus({ preventScroll: true });
+  } catch {
+    editor.focus();
+  }
+}
+
 class FormatController {
   context;
   registry;
@@ -2660,13 +2919,15 @@ class FormatController {
   store;
   styleEngine;
   codeBlockEngine;
-  constructor(context, registry, backend, store, styleEngine, codeBlockEngine) {
+  history;
+  constructor(context, registry, backend, store, styleEngine, codeBlockEngine, history) {
     this.context = context;
     this.registry = registry;
     this.backend = backend;
     this.store = store;
     this.styleEngine = styleEngine;
     this.codeBlockEngine = codeBlockEngine;
+    this.history = history ?? new FormatHistoryManager;
   }
   async inspectActiveSelection(codeBlockSelection) {
     const cbSel = codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
@@ -2686,19 +2947,41 @@ class FormatController {
       return false;
     const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
     if (cbSel && this.codeBlockEngine) {
-      await this.codeBlockEngine.applyPatchToSelection(cbSel, { [feature.paramKey]: normalized });
+      const result = await this.history.runInternalMutation(() => this.codeBlockEngine.applyPatchToSelection(cbSel, { [feature.paramKey]: normalized }));
+      if (result.changed && result.noteId) {
+        this.history.push({
+          noteId: result.noteId,
+          timestamp: Date.now(),
+          codeBlock: {
+            beforeSpans: result.beforeSpans,
+            afterSpans: result.afterSpans
+          }
+        });
+      }
       await this.store.recordUsage(feature.id, normalized);
+      restoreEditorFocus();
       return true;
     }
     this.styleEngine.ensureHref(encodeFormatHref({ [feature.paramKey]: normalized }));
-    const outcome = await this.backend.applyPatch({ [feature.paramKey]: normalized });
+    const outcome = await this.history.runInternalMutation(() => this.backend.applyPatch({ [feature.paramKey]: normalized }));
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       if (!options?.silent) {
         this.context.ui.showNotice(messages.selectTextFirst);
       }
       return false;
     }
+    if (outcome.changed && typeof outcome.beforeMarkdown === "string" && typeof outcome.afterMarkdown === "string" && outcome.beforeMarkdown !== outcome.afterMarkdown) {
+      this.history.push({
+        noteId: outcome.noteId,
+        timestamp: Date.now(),
+        markdown: {
+          beforeMarkdown: outcome.beforeMarkdown,
+          afterMarkdown: outcome.afterMarkdown
+        }
+      });
+    }
     await this.store.recordUsage(feature.id, normalized);
+    restoreEditorFocus();
     return true;
   }
   async applyCombinedPatch(patch, options) {
@@ -2725,10 +3008,21 @@ class FormatController {
       return false;
     const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
     if (cbSel && this.codeBlockEngine) {
-      await this.codeBlockEngine.applyPatchToSelection(cbSel, normalizedPatch);
+      const result = await this.history.runInternalMutation(() => this.codeBlockEngine.applyPatchToSelection(cbSel, normalizedPatch));
+      if (result.changed && result.noteId) {
+        this.history.push({
+          noteId: result.noteId,
+          timestamp: Date.now(),
+          codeBlock: {
+            beforeSpans: result.beforeSpans,
+            afterSpans: result.afterSpans
+          }
+        });
+      }
       for (const item of recordList) {
         await this.store.recordUsage(item.feature.id, item.value);
       }
+      restoreEditorFocus();
       return true;
     }
     const previewPayload = {};
@@ -2737,16 +3031,27 @@ class FormatController {
         previewPayload[k] = v;
     }
     this.styleEngine.ensureHref(encodeFormatHref(previewPayload));
-    const outcome = await this.backend.applyPatch(normalizedPatch);
+    const outcome = await this.history.runInternalMutation(() => this.backend.applyPatch(normalizedPatch));
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       if (!options?.silent) {
         this.context.ui.showNotice(messages.selectTextFirst);
       }
       return false;
     }
+    if (outcome.changed && typeof outcome.beforeMarkdown === "string" && typeof outcome.afterMarkdown === "string" && outcome.beforeMarkdown !== outcome.afterMarkdown) {
+      this.history.push({
+        noteId: outcome.noteId,
+        timestamp: Date.now(),
+        markdown: {
+          beforeMarkdown: outcome.beforeMarkdown,
+          afterMarkdown: outcome.afterMarkdown
+        }
+      });
+    }
     for (const item of recordList) {
       await this.store.recordUsage(item.feature.id, item.value);
     }
+    restoreEditorFocus();
     return true;
   }
   async applyQuickFeature(featureId) {
@@ -2764,15 +3069,23 @@ class FormatController {
       return false;
     const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
     if (cbSel && this.codeBlockEngine) {
-      const { changed } = await this.codeBlockEngine.applyPatchToSelection(cbSel, {
-        [feature.paramKey]: null
-      });
-      if (!changed && !options?.silent) {
+      const result = await this.history.runInternalMutation(() => this.codeBlockEngine.applyPatchToSelection(cbSel, { [feature.paramKey]: null }));
+      if (result.changed && result.noteId) {
+        this.history.push({
+          noteId: result.noteId,
+          timestamp: Date.now(),
+          codeBlock: {
+            beforeSpans: result.beforeSpans,
+            afterSpans: result.afterSpans
+          }
+        });
+        restoreEditorFocus();
+      } else if (!options?.silent) {
         this.context.ui.showNotice(messages.noStyledTextInSelection);
       }
-      return changed;
+      return result.changed;
     }
-    const outcome = await this.backend.applyPatch({ [feature.paramKey]: null });
+    const outcome = await this.history.runInternalMutation(() => this.backend.applyPatch({ [feature.paramKey]: null }));
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       this.context.ui.showNotice(messages.selectTextFirst);
       return false;
@@ -2781,21 +3094,43 @@ class FormatController {
       this.context.ui.showNotice(messages.noStyledTextInSelection);
       return false;
     }
+    if (typeof outcome.beforeMarkdown === "string" && typeof outcome.afterMarkdown === "string" && outcome.beforeMarkdown !== outcome.afterMarkdown) {
+      this.history.push({
+        noteId: outcome.noteId,
+        timestamp: Date.now(),
+        markdown: {
+          beforeMarkdown: outcome.beforeMarkdown,
+          afterMarkdown: outcome.afterMarkdown
+        }
+      });
+    }
+    restoreEditorFocus();
     return true;
   }
   async clearAllSelectionFormats(options) {
     const messages = getMessages();
     const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
     if (cbSel && this.codeBlockEngine) {
-      const { changed } = await this.codeBlockEngine.applyPatchToSelection(cbSel, null);
-      if (!changed) {
+      const result = await this.history.runInternalMutation(() => this.codeBlockEngine.applyPatchToSelection(cbSel, null));
+      if (!result.changed) {
         this.context.ui.showNotice(messages.noStyledTextInSelection);
         return false;
       }
+      if (result.noteId) {
+        this.history.push({
+          noteId: result.noteId,
+          timestamp: Date.now(),
+          codeBlock: {
+            beforeSpans: result.beforeSpans,
+            afterSpans: result.afterSpans
+          }
+        });
+      }
       this.context.ui.showNotice(messages.clearedSelectionStyles);
+      restoreEditorFocus();
       return true;
     }
-    const outcome = await this.backend.applyPatch(null);
+    const outcome = await this.history.runInternalMutation(() => this.backend.applyPatch(null));
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       this.context.ui.showNotice(messages.selectTextFirst);
       return false;
@@ -2804,35 +3139,185 @@ class FormatController {
       this.context.ui.showNotice(messages.noStyledTextInSelection);
       return false;
     }
+    if (typeof outcome.beforeMarkdown === "string" && typeof outcome.afterMarkdown === "string" && outcome.beforeMarkdown !== outcome.afterMarkdown) {
+      this.history.push({
+        noteId: outcome.noteId,
+        timestamp: Date.now(),
+        markdown: {
+          beforeMarkdown: outcome.beforeMarkdown,
+          afterMarkdown: outcome.afterMarkdown
+        }
+      });
+    }
     this.context.ui.showNotice(messages.clearedSelectionStyles);
+    restoreEditorFocus();
     return true;
   }
   async stripCurrentNoteFormats() {
     const messages = getMessages();
-    const mdOutcome = await this.backend.stripDocumentFormats();
-    const cbCount = this.codeBlockEngine ? await this.codeBlockEngine.stripNoteFormats() : 0;
-    if (mdOutcome.status === "no-editor" && cbCount === 0) {
+    const { mdOutcome, cbResult } = await this.history.runInternalMutation(async () => {
+      const md = await this.backend.stripDocumentFormats();
+      const cb = this.codeBlockEngine ? await this.codeBlockEngine.stripNoteFormats() : { count: 0, noteId: null, beforeSpans: [] };
+      return { mdOutcome: md, cbResult: cb };
+    });
+    if (mdOutcome.status === "no-editor" && cbResult.count === 0) {
       this.context.ui.showNotice(messages.selectTextFirst);
       return false;
     }
     const mdCount = mdOutcome.status === "stripped" ? mdOutcome.count : 0;
-    const total = mdCount + cbCount;
+    const total = mdCount + cbResult.count;
     if (total === 0) {
       this.context.ui.showNotice(messages.noStyledTextInNote);
       return false;
     }
+    const noteId = (mdOutcome.status === "stripped" ? mdOutcome.noteId : null) ?? cbResult.noteId ?? (mdOutcome.status === "unchanged" ? mdOutcome.noteId : null);
+    if (noteId) {
+      this.history.push({
+        noteId,
+        timestamp: Date.now(),
+        ...mdOutcome.status === "stripped" ? {
+          markdown: {
+            beforeMarkdown: mdOutcome.beforeMarkdown,
+            afterMarkdown: mdOutcome.afterMarkdown
+          }
+        } : {},
+        ...cbResult.count > 0 ? {
+          codeBlock: {
+            beforeSpans: cbResult.beforeSpans,
+            afterSpans: []
+          }
+        } : {}
+      });
+    }
     this.context.ui.showNotice(messages.noteStylesCleared(total));
+    restoreEditorFocus();
+    return true;
+  }
+  async undoLastFormat(options) {
+    const messages = getMessages();
+    const doc = await this.backend.getDocumentMarkdown();
+    const noteId = doc?.noteId ?? this.history.getActiveNoteId();
+    if (!noteId) {
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToUndo);
+      return false;
+    }
+    const entry = this.history.peekUndo(noteId);
+    if (!entry) {
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToUndo);
+      return false;
+    }
+    const applied = await this.history.runInternalMutation(async () => {
+      if (entry.markdown) {
+        const restored = await this.backend.restoreDocumentMarkdown(noteId, entry.markdown.afterMarkdown, entry.markdown.beforeMarkdown);
+        if (!restored)
+          return false;
+      }
+      if (entry.codeBlock && this.codeBlockEngine) {
+        await this.codeBlockEngine.restoreNoteSpans(noteId, entry.codeBlock.beforeSpans);
+      }
+      return true;
+    });
+    if (!applied) {
+      this.history.discardTopUndo(noteId);
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToUndo);
+      return false;
+    }
+    this.history.commitUndoPop(noteId);
+    restoreEditorFocus();
+    return true;
+  }
+  async redoLastFormat(options) {
+    const messages = getMessages();
+    const doc = await this.backend.getDocumentMarkdown();
+    const noteId = doc?.noteId ?? this.history.getActiveNoteId();
+    if (!noteId) {
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToRedo);
+      return false;
+    }
+    const entry = this.history.peekRedo(noteId);
+    if (!entry) {
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToRedo);
+      return false;
+    }
+    const applied = await this.history.runInternalMutation(async () => {
+      if (entry.markdown) {
+        const restored = await this.backend.restoreDocumentMarkdown(noteId, entry.markdown.beforeMarkdown, entry.markdown.afterMarkdown);
+        if (!restored)
+          return false;
+      }
+      if (entry.codeBlock && this.codeBlockEngine) {
+        await this.codeBlockEngine.restoreNoteSpans(noteId, entry.codeBlock.afterSpans);
+      }
+      return true;
+    });
+    if (!applied) {
+      this.history.discardTopRedo(noteId);
+      if (!options?.silent)
+        this.context.ui.showNotice(messages.nothingToRedo);
+      return false;
+    }
+    this.history.commitRedoPop(noteId);
+    restoreEditorFocus();
     return true;
   }
 }
 
 // src/host/shortcuts.ts
+function isNonEditorInputTarget(target) {
+  if (!(target instanceof HTMLElement))
+    return false;
+  if (target.closest(".cm-editor"))
+    return true;
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
+    return true;
+  return Boolean(target.closest("input, textarea, select"));
+}
+function isUndoShortcut(event) {
+  const mod = event.metaKey || event.ctrlKey;
+  return mod && !event.altKey && !event.shiftKey && event.code === "KeyZ";
+}
+function isRedoShortcut(event) {
+  if (event.altKey)
+    return false;
+  if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "KeyZ") {
+    return true;
+  }
+  return event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === "KeyY";
+}
 function installFormatShortcuts(controller) {
   if (typeof document === "undefined")
     return () => {
       return;
     };
+  const onManualInput = (event) => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (!target || !target.closest(".ProseMirror"))
+      return;
+    controller.history.markManualEdit();
+  };
   const onKeyDown = (event) => {
+    if (event.isComposing)
+      return;
+    if (!isNonEditorInputTarget(event.target) && document.querySelector(".ProseMirror")) {
+      if (isUndoShortcut(event) && controller.history.canUndoShortcut()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        controller.undoLastFormat({ silent: true });
+        return;
+      }
+      if (isRedoShortcut(event) && controller.history.canRedoShortcut()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        controller.redoLastFormat({ silent: true });
+        return;
+      }
+    }
     if (!controller.store.getConfig().enableShortcuts)
       return;
     if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey)
@@ -2852,8 +3337,14 @@ function installFormatShortcuts(controller) {
       controller.clearAllSelectionFormats();
     }
   };
+  document.addEventListener("beforeinput", onManualInput, true);
+  document.addEventListener("paste", onManualInput, true);
+  document.addEventListener("drop", onManualInput, true);
   document.addEventListener("keydown", onKeyDown, true);
   return () => {
+    document.removeEventListener("beforeinput", onManualInput, true);
+    document.removeEventListener("paste", onManualInput, true);
+    document.removeEventListener("drop", onManualInput, true);
     document.removeEventListener("keydown", onKeyDown, true);
   };
 }
@@ -3580,13 +4071,19 @@ var plugin = {
     const store = new PluginStateStore(context);
     const backend = resolveEditorFormatBackend(context);
     const styleEngine = new DynamicStyleEngine(registry);
-    const codeBlockEngine = new CodeBlockFormatEngine(context, registry);
-    const controller = new FormatController(context, registry, backend, store, styleEngine, codeBlockEngine);
+    const history = new FormatHistoryManager;
+    const codeBlockEngine = new CodeBlockFormatEngine(context, registry, {
+      onActiveNoteChange: (noteId) => {
+        history.setActiveNoteId(noteId);
+      }
+    });
+    const controller = new FormatController(context, registry, backend, store, styleEngine, codeBlockEngine, history);
     await store.load();
     styleEngine.mount(store.getConfig().highlightStyle);
     disposers.push(() => styleEngine.dispose());
     await codeBlockEngine.mount(store.getConfig().highlightStyle);
     disposers.push(() => codeBlockEngine.dispose());
+    disposers.push(() => history.clearAll());
     disposers.push(installFormatLinkClickGuard());
     disposers.push(registerFormatStudioPanel(context, controller));
     disposers.push(registerPluginCommands(context, controller));
@@ -3626,6 +4123,7 @@ var plugin = {
     }));
     disposers.push(context.events.on("note.deleted", ({ noteId }) => {
       if (noteId) {
+        history.clearNote(noteId);
         codeBlockEngine.stripNoteFormats(noteId);
       }
     }));

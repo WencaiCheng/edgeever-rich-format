@@ -61,6 +61,26 @@ export function registerPluginCommands(
     }),
   );
 
+  disposers.push(
+    context.commands.register({
+      id: "undo-format",
+      title: messages.undoFormatCmd,
+      async run() {
+        await controller.undoLastFormat();
+      },
+    }),
+  );
+
+  disposers.push(
+    context.commands.register({
+      id: "redo-format",
+      title: messages.redoFormatCmd,
+      async run() {
+        await controller.redoLastFormat();
+      },
+    }),
+  );
+
   return () => {
     for (const dispose of disposers.reverse()) {
       try {

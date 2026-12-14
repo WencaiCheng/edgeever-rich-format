@@ -1,4 +1,5 @@
 import { CodeBlockFormatEngine } from "./core/code-block-engine";
+import { FormatHistoryManager } from "./core/format-history";
 import { PluginStateStore } from "./core/state-store";
 import { resolveEditorFormatBackend } from "./core/storage-adapter";
 import { DynamicStyleEngine } from "./core/style-engine";
@@ -21,7 +22,12 @@ const plugin: EdgeEverPlugin = {
     const store = new PluginStateStore(context);
     const backend = resolveEditorFormatBackend(context);
     const styleEngine = new DynamicStyleEngine(registry);
-    const codeBlockEngine = new CodeBlockFormatEngine(context, registry);
+    const history = new FormatHistoryManager();
+    const codeBlockEngine = new CodeBlockFormatEngine(context, registry, {
+      onActiveNoteChange: (noteId) => {
+        history.setActiveNoteId(noteId);
+      },
+    });
     const controller = new FormatController(
       context,
       registry,
@@ -29,6 +35,7 @@ const plugin: EdgeEverPlugin = {
       store,
       styleEngine,
       codeBlockEngine,
+      history,
     );
 
     await store.load();
@@ -39,6 +46,7 @@ const plugin: EdgeEverPlugin = {
 
     await codeBlockEngine.mount(store.getConfig().highlightStyle);
     disposers.push(() => codeBlockEngine.dispose());
+    disposers.push(() => history.clearAll());
 
     disposers.push(installFormatLinkClickGuard());
 
@@ -102,6 +110,7 @@ const plugin: EdgeEverPlugin = {
     disposers.push(
       context.events.on("note.deleted", ({ noteId }) => {
         if (noteId) {
+          history.clearNote(noteId);
           void codeBlockEngine.stripNoteFormats(noteId);
         }
       }),
