@@ -44,6 +44,32 @@ const BLOCK_PREFIX_REGEX =
 const HORIZONTAL_RULE_REGEX = /^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})\s*$/;
 const FENCE_OPEN_REGEX = /^\s*(`{3,}|~{3,})/;
 
+export interface TransformSelectionOptions {
+  /**
+   * True when the DOM selection is strictly contained inside a single
+   * `<blockquote>`. In multi-paragraph selections within one blockquote,
+   * EdgeEver's `getSelection()` wraps every line with an outer `> `; stripping
+   * that outer wrapper prevents `insertContentAt` from creating a nested
+   * blockquote inside the existing one.
+   */
+  insideBlockquote?: boolean;
+}
+
+/**
+ * Removes a single enclosing `> ` blockquote layer when every non-empty line
+ * starts with `>`. Leaves mixed selections (spanning outside the blockquote)
+ * untouched.
+ */
+export function unwrapOuterBlockquotePrefix(markdown: string): string {
+  const lines = markdown.split("\n");
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  if (nonEmpty.length === 0) return markdown;
+  if (!nonEmpty.every((line) => /^\s*>/.test(line))) return markdown;
+  return lines
+    .map((line) => line.replace(/^\s*>[ \t]?/, ""))
+    .join("\n");
+}
+
 /**
  * Applies a FormatPatch (set/clear keys) to an inline or multi-block Markdown string.
  * Pass `patch = null` to clear ALL `#eefmt` formatting.
@@ -51,15 +77,20 @@ const FENCE_OPEN_REGEX = /^\s*(`{3,}|~{3,})/;
 export function transformMarkdownSelection(
   markdown: string,
   patch: FormatPatch | null,
+  options?: TransformSelectionOptions,
 ): string {
   if (!markdown) return markdown;
 
+  const prepared = options?.insideBlockquote && markdown.includes("\n")
+    ? unwrapOuterBlockquotePrefix(markdown)
+    : markdown;
+
   // Single-line fast path (most common case in rich text inline selections)
-  if (!markdown.includes("\n")) {
-    return transformBlockLine(markdown, patch);
+  if (!prepared.includes("\n")) {
+    return transformBlockLine(prepared, patch);
   }
 
-  const lines = markdown.split("\n");
+  const lines = prepared.split("\n");
   const output: string[] = [];
   let activeFenceChar: string | null = null;
   let activeFenceLen = 0;
@@ -90,27 +121,49 @@ export function transformMarkdownSelection(
   return output.join("\n");
 }
 
+/**
+ * Splits off trailing Markdown hard-break markers (`\` or two+ spaces) so they
+ * sit OUTSIDE `[...](#eefmt?...)` rather than turning `]` into an escaped `\]`.
+ */
+function splitTrailingHardBreak(text: string): { body: string; suffix: string } {
+  // Trailing odd number of backslashes -> last backslash is a hard-break marker
+  const trailingSlashes = text.match(/\\+$/);
+  if (trailingSlashes && trailingSlashes[0].length % 2 === 1) {
+    return { body: text.slice(0, -1), suffix: "\\" };
+  }
+  const trailingSpaces = text.match(/ {2,}$/);
+  if (trailingSpaces) {
+    return { body: text.slice(0, -trailingSpaces[0].length), suffix: trailingSpaces[0] };
+  }
+  return { body: text, suffix: "" };
+}
+
 function transformBlockLine(line: string, patch: FormatPatch | null): string {
   if (!line.trim() || HORIZONTAL_RULE_REGEX.test(line)) {
     return line;
   }
 
-  const prefixMatch = line.match(BLOCK_PREFIX_REGEX);
+  const { body, suffix } = splitTrailingHardBreak(line);
+  if (!body.trim()) {
+    return line;
+  }
+
+  const prefixMatch = body.match(BLOCK_PREFIX_REGEX);
   if (prefixMatch) {
     const [, prefix, content] = prefixMatch;
     if (!content.trim()) return line;
-    return prefix + transformInlineMarkdown(content, patch);
+    return prefix + transformInlineMarkdown(content, patch) + suffix;
   }
 
   // Pure blockquote line without list/heading (e.g. `> quoted text`)
-  const quoteMatch = line.match(/^(\s*(?:>\s*)+)(.*)$/);
+  const quoteMatch = body.match(/^(\s*(?:>\s*)+)(.*)$/);
   if (quoteMatch) {
     const [, prefix, content] = quoteMatch;
     if (!content.trim()) return line;
-    return prefix + transformInlineMarkdown(content, patch);
+    return prefix + transformInlineMarkdown(content, patch) + suffix;
   }
 
-  return transformInlineMarkdown(line, patch);
+  return transformInlineMarkdown(body, patch) + suffix;
 }
 
 /**

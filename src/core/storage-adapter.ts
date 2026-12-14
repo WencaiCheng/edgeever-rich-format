@@ -5,6 +5,7 @@ import {
   transformMarkdownSelection,
   type SelectionFormatInspection,
 } from "./markdown-transformer";
+import { isDomSelectionInsideSingleBlockquote } from "../host/dom-selection";
 import type { PluginContext, PluginEditorSelection } from "../types/edgeever-api";
 
 export type ApplyFormatOutcome =
@@ -67,7 +68,8 @@ export class MarkdownFragmentBackend implements EditorFormatBackend {
     }
 
     const source = selection.contentMarkdown || selection.text;
-    const nextMarkdown = transformMarkdownSelection(source, patch);
+    const insideBlockquote = isDomSelectionInsideSingleBlockquote();
+    const nextMarkdown = transformMarkdownSelection(source, patch, { insideBlockquote });
     if (nextMarkdown === source) {
       return { status: "applied", changed: false, selection };
     }

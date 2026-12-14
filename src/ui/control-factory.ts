@@ -84,16 +84,21 @@ export function createFormatControlsGroup(
     caretBtn.appendChild(createChevronDownIcon());
     caretBtn.addEventListener("click", async (event) => {
       event.stopPropagation();
-      const inspection = await controller.backend.inspectSelection();
+      const codeBlockSnap = controller.codeBlockEngine?.detectSelection() ?? null;
+      const activeValues = await controller.inspectActiveSelection(codeBlockSnap);
       popover.open({
         feature,
         anchorRect: split.getBoundingClientRect(),
-        activeValue: inspection.activeValues[feature.paramKey] ?? null,
+        activeValue: activeValues[feature.paramKey] ?? null,
         onSelect: async (value) => {
-          await controller.applyFeatureValue(feature.id, value);
+          await controller.applyFeatureValue(feature.id, value, {
+            codeBlockSelection: codeBlockSnap,
+          });
         },
         onClear: async () => {
-          await controller.clearFeature(feature.id);
+          await controller.clearFeature(feature.id, {
+            codeBlockSelection: codeBlockSnap,
+          });
         },
       });
     });

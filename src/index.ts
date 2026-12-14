@@ -1,3 +1,4 @@
+import { CodeBlockFormatEngine } from "./core/code-block-engine";
 import { PluginStateStore } from "./core/state-store";
 import { resolveEditorFormatBackend } from "./core/storage-adapter";
 import { DynamicStyleEngine } from "./core/style-engine";
@@ -20,13 +21,25 @@ const plugin: EdgeEverPlugin = {
     const store = new PluginStateStore(context);
     const backend = resolveEditorFormatBackend(context);
     const styleEngine = new DynamicStyleEngine(registry);
-    const controller = new FormatController(context, registry, backend, store, styleEngine);
+    const codeBlockEngine = new CodeBlockFormatEngine(context, registry);
+    const controller = new FormatController(
+      context,
+      registry,
+      backend,
+      store,
+      styleEngine,
+      codeBlockEngine,
+    );
 
     await store.load();
 
-    // 1. Mount zero-DOM-mutation CSS rendering engine + future-proof click guard
+    // 1. Mount zero-DOM-mutation CSS rendering engines (inline + code block) & click guard
     styleEngine.mount(store.getConfig().highlightStyle);
     disposers.push(() => styleEngine.dispose());
+
+    await codeBlockEngine.mount(store.getConfig().highlightStyle);
+    disposers.push(() => codeBlockEngine.dispose());
+
     disposers.push(installFormatLinkClickGuard());
 
     // 2. Register official EdgeEver API v2 Panel & Commands (always works across updates)
@@ -43,6 +56,7 @@ const plugin: EdgeEverPlugin = {
     const applyUiMode = () => {
       const { uiMode, highlightStyle } = store.getConfig();
       styleEngine.setHighlightStyle(highlightStyle);
+      codeBlockEngine.setHighlightStyle(highlightStyle);
       toolbarInjector.setEnabled(uiMode === "toolbar-and-floating" || uiMode === "toolbar-only");
       floatingBar.setEnabled(uiMode === "toolbar-and-floating" || uiMode === "floating-only");
       toolbarInjector.syncIndicators();
@@ -58,7 +72,7 @@ const plugin: EdgeEverPlugin = {
     disposers.push(installFormatShortcuts(controller));
     disposers.push(store.subscribe(applyUiMode));
 
-    // 4. Subscribe to EdgeEver host events (settings & light/dark theme changes)
+    // 4. Subscribe to EdgeEver host events (settings, light/dark theme, note lifecycle)
     disposers.push(
       context.events.on("settings.changed", () => {
         void store.reloadConfig();
@@ -69,6 +83,26 @@ const plugin: EdgeEverPlugin = {
       context.events.on("theme.changed", (payload) => {
         if (payload && (payload.appearance === "dark" || payload.appearance === "light")) {
           store.setAppearance(payload.appearance);
+        }
+      }),
+    );
+
+    disposers.push(
+      context.events.on("note.updated", () => {
+        void codeBlockEngine.syncActiveNoteFromEditor();
+      }),
+    );
+
+    disposers.push(
+      context.events.on("note.created", () => {
+        void codeBlockEngine.syncActiveNoteFromEditor();
+      }),
+    );
+
+    disposers.push(
+      context.events.on("note.deleted", ({ noteId }) => {
+        if (noteId) {
+          void codeBlockEngine.stripNoteFormats(noteId);
         }
       }),
     );

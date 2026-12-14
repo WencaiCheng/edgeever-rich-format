@@ -1,6 +1,6 @@
 {
   "name": "edgeever-rich-format",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Extensible text color, highlight color, and inline rich formatting plugin for EdgeEver Notes.",
   "type": "module",
   "private": true,

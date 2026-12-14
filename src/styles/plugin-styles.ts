@@ -15,18 +15,37 @@ export const PLUGIN_BASE_CSS = `
 .edgeever-editor .ProseMirror a[href^="#eefmt"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:hover,
 .markdown-content a[href^="#eefmt"],
 .markdown-content a[href^="#eefmt"]:hover,
 a[href^="#eefmt"],
 a[href^="#eefmt"]:hover {
-  color: inherit !important;
   text-decoration: none !important;
   border-bottom: none !important;
   cursor: text !important;
   font-weight: inherit;
   transition: none !important;
+}
+
+/* Only inherit link color when no explicit font color (fg=) is set */
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]):hover,
+.edgeever-editor .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.markdown-content a[href^="#eefmt"]:not([href*="fg="]),
+a[href^="#eefmt"]:not([href*="fg="]) {
+  color: inherit !important;
 }
 
 /* ============================================================================

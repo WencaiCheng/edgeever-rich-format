@@ -71,15 +71,26 @@ export function buildDynamicFormatCss(
     if (lightDecls.length === 0 && darkDecls.length === 0) continue;
 
     const escaped = escapeCssAttrValue(rawHref);
+    const hasFg = Boolean(payload.fg);
+    const hasBg = Boolean(payload.bg);
+
     const baseSelector = [
       `.ProseMirror a[href="${escaped}"]`,
       `.ProseMirror a[href="${escaped}"]:hover`,
+      `.ProseMirror blockquote a[href="${escaped}"]`,
+      `.ProseMirror blockquote a[href="${escaped}"]:hover`,
       `.edgeever-editor .ProseMirror a[href="${escaped}"]`,
       `.edgeever-editor .ProseMirror a[href="${escaped}"]:hover`,
       `.edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]`,
       `.edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]:hover`,
+      `.edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]`,
+      `.edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]:hover`,
       `.markdown-content a[href="${escaped}"]`,
       `.markdown-content a[href="${escaped}"]:hover`,
+      `.markdown-content blockquote a[href="${escaped}"]`,
+      `.markdown-content blockquote a[href="${escaped}"]:hover`,
       `a[href="${escaped}"]`,
       `a[href="${escaped}"]:hover`,
     ].join(",\n");
@@ -87,12 +98,20 @@ export function buildDynamicFormatCss(
     const darkSelector = [
       `:root.dark .ProseMirror a[href="${escaped}"]`,
       `:root.dark .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark .ProseMirror blockquote a[href="${escaped}"]`,
+      `:root.dark .ProseMirror blockquote a[href="${escaped}"]:hover`,
       `:root.dark .edgeever-editor .ProseMirror a[href="${escaped}"]`,
       `:root.dark .edgeever-editor .ProseMirror a[href="${escaped}"]:hover`,
       `:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]`,
       `:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]:hover`,
       `:root.dark .markdown-content a[href="${escaped}"]`,
       `:root.dark .markdown-content a[href="${escaped}"]:hover`,
+      `:root.dark .markdown-content blockquote a[href="${escaped}"]`,
+      `:root.dark .markdown-content blockquote a[href="${escaped}"]:hover`,
       `:root.dark a[href="${escaped}"]`,
       `:root.dark a[href="${escaped}"]:hover`,
     ].join(",\n");
@@ -102,6 +121,19 @@ export function buildDynamicFormatCss(
     }
     if (darkDecls.length > 0) {
       rules.push(`${darkSelector} {\n  ${darkDecls.join(";\n  ")};\n}`);
+    }
+
+    // Ensure nested inline marks (bold, italic, inline code, strike) inside a formatted span
+    // inherit the applied font color & let the highlight background show through cleanly.
+    if (hasFg) {
+      rules.push(
+        `a[href="${escaped}"] :is(strong, b, em, i, s, del, code, span) {\n  color: inherit !important;\n}`,
+      );
+    }
+    if (hasBg) {
+      rules.push(
+        `a[href="${escaped}"] code {\n  background-color: transparent !important;\n}`,
+      );
     }
   }
 

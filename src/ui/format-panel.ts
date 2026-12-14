@@ -25,6 +25,7 @@ export function registerFormatStudioPanel(
     presentation: "dialog",
     mount(container: HTMLElement, mountContext?: PluginPanelMountContext) {
       const m = getMessages();
+      const codeBlockSnap = controller.codeBlockEngine?.detectSelection() ?? null;
       mountContext?.shell?.set({
         title: m.pluginTitle,
         subtitle: m.panelSubtitle,
@@ -77,7 +78,9 @@ export function registerFormatStudioPanel(
       applyCombinedBtn.className = "ee-rf-panel-btn ee-rf-panel-btn-primary";
       applyCombinedBtn.textContent = m.panelApplyToSelection;
       applyCombinedBtn.addEventListener("click", async () => {
-        const ok = await controller.applyCombinedPatch(draft);
+        const ok = await controller.applyCombinedPatch(draft, {
+          codeBlockSelection: codeBlockSnap,
+        });
         if (ok) {
           mountContext?.requestClose?.();
         }
@@ -88,7 +91,9 @@ export function registerFormatStudioPanel(
       clearSelBtn.className = "ee-rf-panel-btn";
       clearSelBtn.textContent = m.clearAllStyles;
       clearSelBtn.addEventListener("click", async () => {
-        const ok = await controller.clearAllSelectionFormats();
+        const ok = await controller.clearAllSelectionFormats({
+          codeBlockSelection: codeBlockSnap,
+        });
         if (ok) {
           mountContext?.requestClose?.();
         }

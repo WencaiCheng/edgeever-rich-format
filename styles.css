@@ -9,18 +9,37 @@
 .edgeever-editor .ProseMirror a[href^="#eefmt"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:hover,
 .markdown-content a[href^="#eefmt"],
 .markdown-content a[href^="#eefmt"]:hover,
 a[href^="#eefmt"],
 a[href^="#eefmt"]:hover {
-  color: inherit !important;
   text-decoration: none !important;
   border-bottom: none !important;
   cursor: text !important;
   font-weight: inherit;
   transition: none !important;
+}
+
+/* Only inherit link color when no explicit font color (fg=) is set */
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]):hover,
+.edgeever-editor .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.markdown-content a[href^="#eefmt"]:not([href*="fg="]),
+a[href^="#eefmt"]:not([href*="fg="]) {
+  color: inherit !important;
 }
 
 /* ============================================================================
@@ -431,12 +450,20 @@ a[href^="#eefmt"]:hover {
 /* Built-in preset rules */
 .ProseMirror a[href="#eefmt?fg=red"],
 .ProseMirror a[href="#eefmt?fg=red"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=red"],
+.ProseMirror blockquote a[href="#eefmt?fg=red"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=red"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=red"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=red"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=red"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=red"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=red"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=red"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=red"]:hover,
 .markdown-content a[href="#eefmt?fg=red"],
 .markdown-content a[href="#eefmt?fg=red"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=red"],
+.markdown-content blockquote a[href="#eefmt?fg=red"]:hover,
 a[href="#eefmt?fg=red"],
 a[href="#eefmt?fg=red"]:hover {
   color: #dc2626 !important;
@@ -444,25 +471,45 @@ a[href="#eefmt?fg=red"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=red"],
 :root.dark .ProseMirror a[href="#eefmt?fg=red"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=red"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=red"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=red"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=red"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=red"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=red"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=red"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=red"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=red"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=red"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=red"],
 :root.dark .markdown-content a[href="#eefmt?fg=red"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=red"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=red"]:hover,
 :root.dark a[href="#eefmt?fg=red"],
 :root.dark a[href="#eefmt?fg=red"]:hover {
   color: #f87171 !important;
 }
 
+a[href="#eefmt?fg=red"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=orange"],
 .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=orange"],
+.ProseMirror blockquote a[href="#eefmt?fg=orange"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=orange"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=orange"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=orange"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=orange"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=orange"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
 .markdown-content a[href="#eefmt?fg=orange"],
 .markdown-content a[href="#eefmt?fg=orange"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=orange"],
+.markdown-content blockquote a[href="#eefmt?fg=orange"]:hover,
 a[href="#eefmt?fg=orange"],
 a[href="#eefmt?fg=orange"]:hover {
   color: #ea580c !important;
@@ -470,25 +517,45 @@ a[href="#eefmt?fg=orange"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=orange"],
 :root.dark .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=orange"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=orange"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=orange"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=orange"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=orange"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=orange"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=orange"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=orange"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=orange"],
 :root.dark .markdown-content a[href="#eefmt?fg=orange"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=orange"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=orange"]:hover,
 :root.dark a[href="#eefmt?fg=orange"],
 :root.dark a[href="#eefmt?fg=orange"]:hover {
   color: #fb923c !important;
 }
 
+a[href="#eefmt?fg=orange"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=amber"],
 .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=amber"],
+.ProseMirror blockquote a[href="#eefmt?fg=amber"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=amber"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=amber"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=amber"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=amber"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=amber"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
 .markdown-content a[href="#eefmt?fg=amber"],
 .markdown-content a[href="#eefmt?fg=amber"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=amber"],
+.markdown-content blockquote a[href="#eefmt?fg=amber"]:hover,
 a[href="#eefmt?fg=amber"],
 a[href="#eefmt?fg=amber"]:hover {
   color: #b45309 !important;
@@ -496,25 +563,45 @@ a[href="#eefmt?fg=amber"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=amber"],
 :root.dark .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=amber"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=amber"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=amber"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=amber"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=amber"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=amber"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=amber"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=amber"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=amber"],
 :root.dark .markdown-content a[href="#eefmt?fg=amber"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=amber"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=amber"]:hover,
 :root.dark a[href="#eefmt?fg=amber"],
 :root.dark a[href="#eefmt?fg=amber"]:hover {
   color: #fbbf24 !important;
 }
 
+a[href="#eefmt?fg=amber"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=green"],
 .ProseMirror a[href="#eefmt?fg=green"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=green"],
+.ProseMirror blockquote a[href="#eefmt?fg=green"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=green"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=green"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=green"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=green"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=green"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=green"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=green"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=green"]:hover,
 .markdown-content a[href="#eefmt?fg=green"],
 .markdown-content a[href="#eefmt?fg=green"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=green"],
+.markdown-content blockquote a[href="#eefmt?fg=green"]:hover,
 a[href="#eefmt?fg=green"],
 a[href="#eefmt?fg=green"]:hover {
   color: #15803d !important;
@@ -522,25 +609,45 @@ a[href="#eefmt?fg=green"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=green"],
 :root.dark .ProseMirror a[href="#eefmt?fg=green"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=green"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=green"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=green"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=green"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=green"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=green"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=green"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=green"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=green"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=green"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=green"],
 :root.dark .markdown-content a[href="#eefmt?fg=green"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=green"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=green"]:hover,
 :root.dark a[href="#eefmt?fg=green"],
 :root.dark a[href="#eefmt?fg=green"]:hover {
   color: #4ade80 !important;
 }
 
+a[href="#eefmt?fg=green"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=teal"],
 .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=teal"],
+.ProseMirror blockquote a[href="#eefmt?fg=teal"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=teal"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=teal"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=teal"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=teal"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=teal"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
 .markdown-content a[href="#eefmt?fg=teal"],
 .markdown-content a[href="#eefmt?fg=teal"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=teal"],
+.markdown-content blockquote a[href="#eefmt?fg=teal"]:hover,
 a[href="#eefmt?fg=teal"],
 a[href="#eefmt?fg=teal"]:hover {
   color: #0f766e !important;
@@ -548,25 +655,45 @@ a[href="#eefmt?fg=teal"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=teal"],
 :root.dark .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=teal"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=teal"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=teal"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=teal"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=teal"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=teal"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=teal"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=teal"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=teal"],
 :root.dark .markdown-content a[href="#eefmt?fg=teal"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=teal"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=teal"]:hover,
 :root.dark a[href="#eefmt?fg=teal"],
 :root.dark a[href="#eefmt?fg=teal"]:hover {
   color: #2dd4bf !important;
 }
 
+a[href="#eefmt?fg=teal"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=blue"],
 .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=blue"],
+.ProseMirror blockquote a[href="#eefmt?fg=blue"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=blue"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=blue"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=blue"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=blue"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=blue"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
 .markdown-content a[href="#eefmt?fg=blue"],
 .markdown-content a[href="#eefmt?fg=blue"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=blue"],
+.markdown-content blockquote a[href="#eefmt?fg=blue"]:hover,
 a[href="#eefmt?fg=blue"],
 a[href="#eefmt?fg=blue"]:hover {
   color: #1d4ed8 !important;
@@ -574,25 +701,45 @@ a[href="#eefmt?fg=blue"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=blue"],
 :root.dark .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=blue"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=blue"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=blue"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=blue"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=blue"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=blue"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=blue"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=blue"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=blue"],
 :root.dark .markdown-content a[href="#eefmt?fg=blue"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=blue"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=blue"]:hover,
 :root.dark a[href="#eefmt?fg=blue"],
 :root.dark a[href="#eefmt?fg=blue"]:hover {
   color: #60a5fa !important;
 }
 
+a[href="#eefmt?fg=blue"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=indigo"],
 .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=indigo"],
+.ProseMirror blockquote a[href="#eefmt?fg=indigo"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=indigo"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=indigo"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=indigo"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=indigo"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
 .markdown-content a[href="#eefmt?fg=indigo"],
 .markdown-content a[href="#eefmt?fg=indigo"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=indigo"],
+.markdown-content blockquote a[href="#eefmt?fg=indigo"]:hover,
 a[href="#eefmt?fg=indigo"],
 a[href="#eefmt?fg=indigo"]:hover {
   color: #4338ca !important;
@@ -600,25 +747,45 @@ a[href="#eefmt?fg=indigo"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=indigo"],
 :root.dark .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=indigo"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=indigo"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=indigo"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=indigo"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=indigo"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=indigo"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=indigo"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=indigo"],
 :root.dark .markdown-content a[href="#eefmt?fg=indigo"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=indigo"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=indigo"]:hover,
 :root.dark a[href="#eefmt?fg=indigo"],
 :root.dark a[href="#eefmt?fg=indigo"]:hover {
   color: #818cf8 !important;
 }
 
+a[href="#eefmt?fg=indigo"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=purple"],
 .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=purple"],
+.ProseMirror blockquote a[href="#eefmt?fg=purple"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=purple"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=purple"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=purple"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=purple"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=purple"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
 .markdown-content a[href="#eefmt?fg=purple"],
 .markdown-content a[href="#eefmt?fg=purple"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=purple"],
+.markdown-content blockquote a[href="#eefmt?fg=purple"]:hover,
 a[href="#eefmt?fg=purple"],
 a[href="#eefmt?fg=purple"]:hover {
   color: #7e22ce !important;
@@ -626,25 +793,45 @@ a[href="#eefmt?fg=purple"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=purple"],
 :root.dark .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=purple"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=purple"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=purple"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=purple"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=purple"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=purple"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=purple"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=purple"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=purple"],
 :root.dark .markdown-content a[href="#eefmt?fg=purple"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=purple"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=purple"]:hover,
 :root.dark a[href="#eefmt?fg=purple"],
 :root.dark a[href="#eefmt?fg=purple"]:hover {
   color: #c084fc !important;
 }
 
+a[href="#eefmt?fg=purple"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=pink"],
 .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=pink"],
+.ProseMirror blockquote a[href="#eefmt?fg=pink"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=pink"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=pink"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=pink"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=pink"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=pink"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
 .markdown-content a[href="#eefmt?fg=pink"],
 .markdown-content a[href="#eefmt?fg=pink"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=pink"],
+.markdown-content blockquote a[href="#eefmt?fg=pink"]:hover,
 a[href="#eefmt?fg=pink"],
 a[href="#eefmt?fg=pink"]:hover {
   color: #be185d !important;
@@ -652,25 +839,45 @@ a[href="#eefmt?fg=pink"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=pink"],
 :root.dark .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=pink"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=pink"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=pink"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=pink"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=pink"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=pink"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=pink"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=pink"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=pink"],
 :root.dark .markdown-content a[href="#eefmt?fg=pink"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=pink"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=pink"]:hover,
 :root.dark a[href="#eefmt?fg=pink"],
 :root.dark a[href="#eefmt?fg=pink"]:hover {
   color: #f472b6 !important;
 }
 
+a[href="#eefmt?fg=pink"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?fg=gray"],
 .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+.ProseMirror blockquote a[href="#eefmt?fg=gray"],
+.ProseMirror blockquote a[href="#eefmt?fg=gray"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=gray"],
 .edgeever-editor .ProseMirror a[href="#eefmt?fg=gray"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=gray"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=gray"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=gray"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
 .markdown-content a[href="#eefmt?fg=gray"],
 .markdown-content a[href="#eefmt?fg=gray"]:hover,
+.markdown-content blockquote a[href="#eefmt?fg=gray"],
+.markdown-content blockquote a[href="#eefmt?fg=gray"]:hover,
 a[href="#eefmt?fg=gray"],
 a[href="#eefmt?fg=gray"]:hover {
   color: #64748b !important;
@@ -678,25 +885,45 @@ a[href="#eefmt?fg=gray"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?fg=gray"],
 :root.dark .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=gray"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?fg=gray"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=gray"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?fg=gray"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=gray"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=gray"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=gray"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?fg=gray"]:hover,
 :root.dark .markdown-content a[href="#eefmt?fg=gray"],
 :root.dark .markdown-content a[href="#eefmt?fg=gray"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=gray"],
+:root.dark .markdown-content blockquote a[href="#eefmt?fg=gray"]:hover,
 :root.dark a[href="#eefmt?fg=gray"],
 :root.dark a[href="#eefmt?fg=gray"]:hover {
   color: #94a3b8 !important;
 }
 
+a[href="#eefmt?fg=gray"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=yellow"],
 .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=yellow"],
+.ProseMirror blockquote a[href="#eefmt?bg=yellow"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=yellow"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=yellow"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=yellow"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=yellow"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
 .markdown-content a[href="#eefmt?bg=yellow"],
 .markdown-content a[href="#eefmt?bg=yellow"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=yellow"],
+.markdown-content blockquote a[href="#eefmt?bg=yellow"]:hover,
 a[href="#eefmt?bg=yellow"],
 a[href="#eefmt?bg=yellow"]:hover {
   background-color: rgba(254, 240, 138, 0.82) !important;
@@ -708,12 +935,20 @@ a[href="#eefmt?bg=yellow"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=yellow"],
 :root.dark .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=yellow"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=yellow"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=yellow"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=yellow"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=yellow"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=yellow"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=yellow"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=yellow"],
 :root.dark .markdown-content a[href="#eefmt?bg=yellow"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=yellow"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=yellow"]:hover,
 :root.dark a[href="#eefmt?bg=yellow"],
 :root.dark a[href="#eefmt?bg=yellow"]:hover {
   background-color: rgba(234, 179, 8, 0.34) !important;
@@ -723,14 +958,26 @@ a[href="#eefmt?bg=yellow"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=yellow"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=amber"],
 .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=amber"],
+.ProseMirror blockquote a[href="#eefmt?bg=amber"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=amber"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=amber"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=amber"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=amber"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=amber"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
 .markdown-content a[href="#eefmt?bg=amber"],
 .markdown-content a[href="#eefmt?bg=amber"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=amber"],
+.markdown-content blockquote a[href="#eefmt?bg=amber"]:hover,
 a[href="#eefmt?bg=amber"],
 a[href="#eefmt?bg=amber"]:hover {
   background-color: rgba(254, 215, 170, 0.82) !important;
@@ -742,12 +989,20 @@ a[href="#eefmt?bg=amber"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=amber"],
 :root.dark .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=amber"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=amber"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=amber"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=amber"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=amber"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=amber"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=amber"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=amber"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=amber"],
 :root.dark .markdown-content a[href="#eefmt?bg=amber"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=amber"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=amber"]:hover,
 :root.dark a[href="#eefmt?bg=amber"],
 :root.dark a[href="#eefmt?bg=amber"]:hover {
   background-color: rgba(249, 115, 22, 0.32) !important;
@@ -757,14 +1012,26 @@ a[href="#eefmt?bg=amber"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=amber"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=red"],
 .ProseMirror a[href="#eefmt?bg=red"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=red"],
+.ProseMirror blockquote a[href="#eefmt?bg=red"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=red"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=red"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=red"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=red"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=red"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=red"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=red"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=red"]:hover,
 .markdown-content a[href="#eefmt?bg=red"],
 .markdown-content a[href="#eefmt?bg=red"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=red"],
+.markdown-content blockquote a[href="#eefmt?bg=red"]:hover,
 a[href="#eefmt?bg=red"],
 a[href="#eefmt?bg=red"]:hover {
   background-color: rgba(254, 202, 202, 0.8) !important;
@@ -776,12 +1043,20 @@ a[href="#eefmt?bg=red"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=red"],
 :root.dark .ProseMirror a[href="#eefmt?bg=red"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=red"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=red"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=red"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=red"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=red"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=red"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=red"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=red"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=red"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=red"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=red"],
 :root.dark .markdown-content a[href="#eefmt?bg=red"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=red"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=red"]:hover,
 :root.dark a[href="#eefmt?bg=red"],
 :root.dark a[href="#eefmt?bg=red"]:hover {
   background-color: rgba(239, 68, 68, 0.32) !important;
@@ -791,14 +1066,26 @@ a[href="#eefmt?bg=red"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=red"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=pink"],
 .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=pink"],
+.ProseMirror blockquote a[href="#eefmt?bg=pink"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=pink"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=pink"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=pink"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=pink"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=pink"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
 .markdown-content a[href="#eefmt?bg=pink"],
 .markdown-content a[href="#eefmt?bg=pink"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=pink"],
+.markdown-content blockquote a[href="#eefmt?bg=pink"]:hover,
 a[href="#eefmt?bg=pink"],
 a[href="#eefmt?bg=pink"]:hover {
   background-color: rgba(251, 207, 232, 0.8) !important;
@@ -810,12 +1097,20 @@ a[href="#eefmt?bg=pink"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=pink"],
 :root.dark .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=pink"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=pink"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=pink"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=pink"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=pink"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=pink"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=pink"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=pink"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=pink"],
 :root.dark .markdown-content a[href="#eefmt?bg=pink"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=pink"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=pink"]:hover,
 :root.dark a[href="#eefmt?bg=pink"],
 :root.dark a[href="#eefmt?bg=pink"]:hover {
   background-color: rgba(236, 72, 153, 0.32) !important;
@@ -825,14 +1120,26 @@ a[href="#eefmt?bg=pink"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=pink"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=purple"],
 .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=purple"],
+.ProseMirror blockquote a[href="#eefmt?bg=purple"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=purple"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=purple"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=purple"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=purple"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=purple"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
 .markdown-content a[href="#eefmt?bg=purple"],
 .markdown-content a[href="#eefmt?bg=purple"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=purple"],
+.markdown-content blockquote a[href="#eefmt?bg=purple"]:hover,
 a[href="#eefmt?bg=purple"],
 a[href="#eefmt?bg=purple"]:hover {
   background-color: rgba(233, 213, 255, 0.82) !important;
@@ -844,12 +1151,20 @@ a[href="#eefmt?bg=purple"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=purple"],
 :root.dark .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=purple"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=purple"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=purple"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=purple"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=purple"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=purple"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=purple"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=purple"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=purple"],
 :root.dark .markdown-content a[href="#eefmt?bg=purple"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=purple"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=purple"]:hover,
 :root.dark a[href="#eefmt?bg=purple"],
 :root.dark a[href="#eefmt?bg=purple"]:hover {
   background-color: rgba(168, 85, 247, 0.32) !important;
@@ -859,14 +1174,26 @@ a[href="#eefmt?bg=purple"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=purple"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=blue"],
 .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=blue"],
+.ProseMirror blockquote a[href="#eefmt?bg=blue"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=blue"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=blue"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=blue"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=blue"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=blue"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
 .markdown-content a[href="#eefmt?bg=blue"],
 .markdown-content a[href="#eefmt?bg=blue"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=blue"],
+.markdown-content blockquote a[href="#eefmt?bg=blue"]:hover,
 a[href="#eefmt?bg=blue"],
 a[href="#eefmt?bg=blue"]:hover {
   background-color: rgba(191, 219, 254, 0.82) !important;
@@ -878,12 +1205,20 @@ a[href="#eefmt?bg=blue"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=blue"],
 :root.dark .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=blue"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=blue"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=blue"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=blue"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=blue"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=blue"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=blue"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=blue"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=blue"],
 :root.dark .markdown-content a[href="#eefmt?bg=blue"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=blue"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=blue"]:hover,
 :root.dark a[href="#eefmt?bg=blue"],
 :root.dark a[href="#eefmt?bg=blue"]:hover {
   background-color: rgba(59, 130, 246, 0.34) !important;
@@ -893,14 +1228,26 @@ a[href="#eefmt?bg=blue"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=blue"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=cyan"],
 .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=cyan"],
+.ProseMirror blockquote a[href="#eefmt?bg=cyan"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=cyan"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=cyan"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=cyan"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=cyan"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
 .markdown-content a[href="#eefmt?bg=cyan"],
 .markdown-content a[href="#eefmt?bg=cyan"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=cyan"],
+.markdown-content blockquote a[href="#eefmt?bg=cyan"]:hover,
 a[href="#eefmt?bg=cyan"],
 a[href="#eefmt?bg=cyan"]:hover {
   background-color: rgba(165, 243, 252, 0.8) !important;
@@ -912,12 +1259,20 @@ a[href="#eefmt?bg=cyan"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=cyan"],
 :root.dark .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=cyan"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=cyan"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=cyan"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=cyan"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=cyan"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=cyan"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=cyan"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=cyan"],
 :root.dark .markdown-content a[href="#eefmt?bg=cyan"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=cyan"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=cyan"]:hover,
 :root.dark a[href="#eefmt?bg=cyan"],
 :root.dark a[href="#eefmt?bg=cyan"]:hover {
   background-color: rgba(6, 182, 212, 0.32) !important;
@@ -927,14 +1282,26 @@ a[href="#eefmt?bg=cyan"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=cyan"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=green"],
 .ProseMirror a[href="#eefmt?bg=green"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=green"],
+.ProseMirror blockquote a[href="#eefmt?bg=green"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=green"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=green"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=green"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=green"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=green"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=green"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=green"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=green"]:hover,
 .markdown-content a[href="#eefmt?bg=green"],
 .markdown-content a[href="#eefmt?bg=green"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=green"],
+.markdown-content blockquote a[href="#eefmt?bg=green"]:hover,
 a[href="#eefmt?bg=green"],
 a[href="#eefmt?bg=green"]:hover {
   background-color: rgba(187, 247, 208, 0.82) !important;
@@ -946,12 +1313,20 @@ a[href="#eefmt?bg=green"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=green"],
 :root.dark .ProseMirror a[href="#eefmt?bg=green"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=green"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=green"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=green"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=green"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=green"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=green"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=green"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=green"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=green"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=green"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=green"],
 :root.dark .markdown-content a[href="#eefmt?bg=green"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=green"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=green"]:hover,
 :root.dark a[href="#eefmt?bg=green"],
 :root.dark a[href="#eefmt?bg=green"]:hover {
   background-color: rgba(34, 197, 94, 0.32) !important;
@@ -961,14 +1336,26 @@ a[href="#eefmt?bg=green"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=green"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=lime"],
 .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=lime"],
+.ProseMirror blockquote a[href="#eefmt?bg=lime"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=lime"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=lime"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=lime"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=lime"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=lime"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
 .markdown-content a[href="#eefmt?bg=lime"],
 .markdown-content a[href="#eefmt?bg=lime"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=lime"],
+.markdown-content blockquote a[href="#eefmt?bg=lime"]:hover,
 a[href="#eefmt?bg=lime"],
 a[href="#eefmt?bg=lime"]:hover {
   background-color: rgba(217, 249, 157, 0.82) !important;
@@ -980,12 +1367,20 @@ a[href="#eefmt?bg=lime"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=lime"],
 :root.dark .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=lime"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=lime"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=lime"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=lime"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=lime"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=lime"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=lime"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=lime"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=lime"],
 :root.dark .markdown-content a[href="#eefmt?bg=lime"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=lime"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=lime"]:hover,
 :root.dark a[href="#eefmt?bg=lime"],
 :root.dark a[href="#eefmt?bg=lime"]:hover {
   background-color: rgba(132, 204, 22, 0.32) !important;
@@ -995,14 +1390,26 @@ a[href="#eefmt?bg=lime"]:hover {
   box-decoration-break: clone;
 }
 
+a[href="#eefmt?bg=lime"] code {
+  background-color: transparent !important;
+}
+
 .ProseMirror a[href="#eefmt?bg=gray"],
 .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+.ProseMirror blockquote a[href="#eefmt?bg=gray"],
+.ProseMirror blockquote a[href="#eefmt?bg=gray"]:hover,
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=gray"],
 .edgeever-editor .ProseMirror a[href="#eefmt?bg=gray"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=gray"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=gray"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=gray"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
 .markdown-content a[href="#eefmt?bg=gray"],
 .markdown-content a[href="#eefmt?bg=gray"]:hover,
+.markdown-content blockquote a[href="#eefmt?bg=gray"],
+.markdown-content blockquote a[href="#eefmt?bg=gray"]:hover,
 a[href="#eefmt?bg=gray"],
 a[href="#eefmt?bg=gray"]:hover {
   background-color: rgba(226, 232, 240, 0.88) !important;
@@ -1014,12 +1421,20 @@ a[href="#eefmt?bg=gray"]:hover {
 
 :root.dark .ProseMirror a[href="#eefmt?bg=gray"],
 :root.dark .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=gray"],
+:root.dark .ProseMirror blockquote a[href="#eefmt?bg=gray"]:hover,
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=gray"],
 :root.dark .edgeever-editor .ProseMirror a[href="#eefmt?bg=gray"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=gray"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=gray"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=gray"],
+:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="#eefmt?bg=gray"]:hover,
 :root.dark .markdown-content a[href="#eefmt?bg=gray"],
 :root.dark .markdown-content a[href="#eefmt?bg=gray"]:hover,
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=gray"],
+:root.dark .markdown-content blockquote a[href="#eefmt?bg=gray"]:hover,
 :root.dark a[href="#eefmt?bg=gray"],
 :root.dark a[href="#eefmt?bg=gray"]:hover {
   background-color: rgba(148, 163, 184, 0.28) !important;
@@ -1027,4 +1442,8 @@ a[href="#eefmt?bg=gray"]:hover {
   border-radius: 0.25em !important;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+a[href="#eefmt?bg=gray"] code {
+  background-color: transparent !important;
 }

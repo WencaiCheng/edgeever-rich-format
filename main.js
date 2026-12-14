@@ -1,3 +1,67 @@
+// src/core/format-codec.ts
+var FORMAT_HREF_PREFIX = "#eefmt";
+var FORMAT_HREF_QUERY_PREFIX = "#eefmt?";
+var SAFE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,15}$/;
+var SAFE_VALUE_PATTERN = /^[a-z0-9_-]{1,32}$/i;
+function isFormatHref(href) {
+  if (typeof href !== "string")
+    return false;
+  const trimmed = href.trim();
+  return trimmed === FORMAT_HREF_PREFIX || trimmed.startsWith(FORMAT_HREF_QUERY_PREFIX);
+}
+function parseFormatHref(href) {
+  if (!isFormatHref(href))
+    return null;
+  const trimmed = href.trim();
+  if (trimmed === FORMAT_HREF_PREFIX)
+    return {};
+  const query = trimmed.slice(FORMAT_HREF_QUERY_PREFIX.length);
+  if (!query)
+    return {};
+  const payload = {};
+  for (const part of query.split("&")) {
+    if (!part)
+      continue;
+    const eqIndex = part.indexOf("=");
+    if (eqIndex <= 0)
+      continue;
+    const rawKey = decodeSafe(part.slice(0, eqIndex)).toLowerCase();
+    const rawVal = decodeSafe(part.slice(eqIndex + 1));
+    if (!SAFE_KEY_PATTERN.test(rawKey) || !SAFE_VALUE_PATTERN.test(rawVal))
+      continue;
+    payload[rawKey] = rawVal.toLowerCase();
+  }
+  return payload;
+}
+function encodeFormatHref(payload) {
+  const entries = Object.entries(payload).filter(([key, val]) => SAFE_KEY_PATTERN.test(key) && SAFE_VALUE_PATTERN.test(val)).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0)
+    return null;
+  const query = entries.map(([key, val]) => `${key}=${val.toLowerCase()}`).join("&");
+  return `${FORMAT_HREF_QUERY_PREFIX}${query}`;
+}
+function mergeFormatPayload(existing, patch) {
+  const next = { ...existing ?? {} };
+  for (const [key, value] of Object.entries(patch)) {
+    const normalizedKey = key.toLowerCase();
+    if (!SAFE_KEY_PATTERN.test(normalizedKey))
+      continue;
+    if (value === null) {
+      delete next[normalizedKey];
+    } else if (typeof value === "string" && SAFE_VALUE_PATTERN.test(value)) {
+      next[normalizedKey] = value.toLowerCase();
+    }
+  }
+  return next;
+}
+function decodeSafe(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 // src/core/palettes.ts
 var TEXT_COLOR_PRESETS = [
   { id: "red", light: "#dc2626", dark: "#f87171", swatchLight: "#dc2626", swatchDark: "#f87171" },
@@ -153,6 +217,629 @@ function parseCustomColorsSetting(raw) {
   return result;
 }
 
+// src/host/dom-selection.ts
+function findEditorCodeBlocks(root = document) {
+  const editor = root.querySelector(".ProseMirror");
+  if (!editor)
+    return [];
+  const seen = new Set;
+  const result = [];
+  const candidates = editor.querySelectorAll(".edgeever-code-source, pre");
+  for (const el of candidates) {
+    const owner = el.closest(".edgeever-code-source") ?? el.closest("pre") ?? el;
+    if (owner.closest(".edgeever-mermaid-preview, [data-note-properties]"))
+      continue;
+    const codeInner = owner.querySelector(":scope > code") ?? owner;
+    if (seen.has(codeInner))
+      continue;
+    seen.add(codeInner);
+    result.push(codeInner);
+  }
+  return result;
+}
+function computeOffsetsInContainer(container, range) {
+  if (!container.contains(range.startContainer) || !container.contains(range.endContainer)) {
+    return null;
+  }
+  try {
+    const startRange = document.createRange();
+    startRange.setStart(container, 0);
+    startRange.setEnd(range.startContainer, range.startOffset);
+    const start = startRange.toString().length;
+    const endRange = document.createRange();
+    endRange.setStart(container, 0);
+    endRange.setEnd(range.endContainer, range.endOffset);
+    const end = endRange.toString().length;
+    if (end <= start)
+      return null;
+    return { start, end };
+  } catch {
+    return null;
+  }
+}
+function createRangeForOffsets(container, start, end) {
+  if (typeof document === "undefined" || start < 0 || end <= start)
+    return null;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  let startNode = null;
+  let startNodeOffset = 0;
+  let endNode = null;
+  let endNodeOffset = 0;
+  let current = walker.nextNode();
+  while (current) {
+    const len = current.data.length;
+    const nextOffset = offset + len;
+    if (!startNode && start >= offset && start <= nextOffset) {
+      if (start < nextOffset || len === 0) {
+        startNode = current;
+        startNodeOffset = start - offset;
+      }
+    }
+    if (startNode && end >= offset && end <= nextOffset) {
+      endNode = current;
+      endNodeOffset = end - offset;
+      break;
+    }
+    offset = nextOffset;
+    current = walker.nextNode();
+  }
+  if (!startNode || !endNode)
+    return null;
+  try {
+    const range = document.createRange();
+    range.setStart(startNode, startNodeOffset);
+    range.setEnd(endNode, endNodeOffset);
+    return range;
+  } catch {
+    return null;
+  }
+}
+function detectDomCodeBlockSelection() {
+  if (typeof window === "undefined" || typeof document === "undefined")
+    return null;
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0)
+    return null;
+  const range = sel.getRangeAt(0);
+  const ancestor = range.commonAncestorContainer;
+  const el = ancestor instanceof HTMLElement ? ancestor : ancestor.parentElement;
+  if (!el)
+    return null;
+  if (el.closest(".cm-editor"))
+    return null;
+  const proseMirror = el.closest(".ProseMirror");
+  if (!proseMirror)
+    return null;
+  const codeBlockHost = el.closest(".edgeever-code-source, pre");
+  if (!codeBlockHost || !proseMirror.contains(codeBlockHost))
+    return null;
+  const codeBlocks = findEditorCodeBlocks(document);
+  const codeElement = codeBlockHost.querySelector(":scope > code") ?? codeBlockHost;
+  const blockIndex = codeBlocks.indexOf(codeElement);
+  if (blockIndex === -1)
+    return null;
+  const offsets = computeOffsetsInContainer(codeElement, range);
+  if (!offsets)
+    return null;
+  const blockText = codeElement.textContent ?? "";
+  const snippet = blockText.slice(offsets.start, offsets.end);
+  if (!snippet)
+    return null;
+  return {
+    codeElement,
+    blockIndex,
+    blockText,
+    start: offsets.start,
+    end: offsets.end,
+    snippet
+  };
+}
+function isDomSelectionInsideSingleBlockquote() {
+  if (typeof window === "undefined" || typeof document === "undefined")
+    return false;
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0)
+    return false;
+  const range = sel.getRangeAt(0);
+  const ancestor = range.commonAncestorContainer;
+  const el = ancestor instanceof HTMLElement ? ancestor : ancestor.parentElement;
+  if (!el)
+    return false;
+  const proseMirror = el.closest(".ProseMirror");
+  if (!proseMirror)
+    return false;
+  const blockquote = el.closest("blockquote");
+  return Boolean(blockquote && proseMirror.contains(blockquote));
+}
+
+// src/core/code-block-engine.ts
+var STORAGE_KEY_CODE_BLOCKS = "rich-format-codeblocks-v1";
+var CODE_BLOCK_STYLE_ATTR = "data-ee-rf-codeblock-style";
+var HIGHLIGHT_NAME_PREFIX = "ee-rf-cb-";
+function hashCodeBlockText(text) {
+  let hash = 2166136261;
+  for (let i = 0;i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+function countSnippetOccurrence(blockText, start, snippet) {
+  if (!snippet)
+    return 0;
+  let occurrence = 0;
+  let pos = 0;
+  while (pos < start) {
+    const idx = blockText.indexOf(snippet, pos);
+    if (idx === -1 || idx >= start)
+      break;
+    occurrence += 1;
+    pos = idx + 1;
+  }
+  return occurrence;
+}
+function resolveCodeBlockSpanOffsets(blockText, span) {
+  if (!span.snippet)
+    return null;
+  if (span.start >= 0 && span.end <= blockText.length && blockText.slice(span.start, span.end) === span.snippet) {
+    return { start: span.start, end: span.end };
+  }
+  const matches = [];
+  let pos = 0;
+  while (pos <= blockText.length - span.snippet.length) {
+    const idx = blockText.indexOf(span.snippet, pos);
+    if (idx === -1)
+      break;
+    matches.push(idx);
+    pos = idx + 1;
+  }
+  if (matches.length === 0)
+    return null;
+  if (span.occurrence >= 0 && span.occurrence < matches.length) {
+    const matchedStart = matches[span.occurrence];
+    return { start: matchedStart, end: matchedStart + span.snippet.length };
+  }
+  let best = matches[0];
+  let bestDist = Math.abs(best - span.start);
+  for (const idx of matches) {
+    const dist = Math.abs(idx - span.start);
+    if (dist < bestDist) {
+      best = idx;
+      bestDist = dist;
+    }
+  }
+  return { start: best, end: best + span.snippet.length };
+}
+function applyPatchToCodeBlockSpans(existingSpans, selectionStart, selectionEnd, blockIndex, blockText, patch) {
+  if (selectionEnd <= selectionStart) {
+    return { nextSpans: [...existingSpans], changed: false };
+  }
+  const blockHash = hashCodeBlockText(blockText);
+  const resolved = [];
+  for (const span of existingSpans) {
+    const offsets = resolveCodeBlockSpanOffsets(blockText, span);
+    if (!offsets)
+      continue;
+    resolved.push({
+      start: offsets.start,
+      end: offsets.end,
+      payload: { ...span.payload }
+    });
+  }
+  resolved.sort((a, b) => a.start - b.start || a.end - b.end);
+  const pieces = [];
+  let cursor = selectionStart;
+  for (const seg of resolved) {
+    if (seg.end <= selectionStart || seg.start >= selectionEnd) {
+      pieces.push(seg);
+      continue;
+    }
+    if (seg.start < selectionStart) {
+      pieces.push({ start: seg.start, end: selectionStart, payload: { ...seg.payload } });
+    }
+    const overlapStart = Math.max(seg.start, selectionStart);
+    if (patch !== null && overlapStart > cursor) {
+      const gapPayload = mergeFormatPayload({}, patch);
+      if (encodeFormatHref(gapPayload)) {
+        pieces.push({ start: cursor, end: overlapStart, payload: gapPayload });
+      }
+    }
+    const overlapEnd = Math.min(seg.end, selectionEnd);
+    const mergedPayload = patch === null ? {} : mergeFormatPayload(seg.payload, patch);
+    if (encodeFormatHref(mergedPayload)) {
+      pieces.push({ start: overlapStart, end: overlapEnd, payload: mergedPayload });
+    }
+    cursor = Math.max(cursor, overlapEnd);
+    if (seg.end > selectionEnd) {
+      pieces.push({ start: selectionEnd, end: seg.end, payload: { ...seg.payload } });
+    }
+  }
+  if (patch !== null && cursor < selectionEnd) {
+    const tailPayload = mergeFormatPayload({}, patch);
+    if (encodeFormatHref(tailPayload)) {
+      pieces.push({ start: cursor, end: selectionEnd, payload: tailPayload });
+    }
+  }
+  pieces.sort((a, b) => a.start - b.start || a.end - b.end);
+  const coalesced = [];
+  for (const piece of pieces) {
+    const prev = coalesced[coalesced.length - 1];
+    if (prev && prev.end === piece.start && encodeFormatHref(prev.payload) === encodeFormatHref(piece.payload)) {
+      prev.end = piece.end;
+    } else {
+      coalesced.push({ ...piece });
+    }
+  }
+  const nextSpans = coalesced.map((seg) => {
+    const snippet = blockText.slice(seg.start, seg.end);
+    return {
+      blockIndex,
+      blockHash,
+      start: seg.start,
+      end: seg.end,
+      snippet,
+      occurrence: countSnippetOccurrence(blockText, seg.start, snippet),
+      payload: seg.payload
+    };
+  });
+  const beforeSig = JSON.stringify(resolved.map((s) => [s.start, s.end, encodeFormatHref(s.payload)]));
+  const afterSig = JSON.stringify(nextSpans.map((s) => [s.start, s.end, encodeFormatHref(s.payload)]));
+  return {
+    nextSpans,
+    changed: beforeSig !== afterSig
+  };
+}
+function payloadToHighlightName(payload) {
+  const encoded = encodeFormatHref(payload);
+  if (!encoded)
+    return null;
+  const slug = encoded.replace(/^#eefmt\??/, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  return slug ? `${HIGHLIGHT_NAME_PREFIX}${slug}` : null;
+}
+function buildCodeBlockHighlightCss(payloads, registry, highlightStyle) {
+  const rules = [];
+  const seen = new Set;
+  for (const payload of payloads) {
+    const name = payloadToHighlightName(payload);
+    if (!name || seen.has(name))
+      continue;
+    seen.add(name);
+    const lightDecls = [];
+    const darkDecls = [];
+    for (const [paramKey, rawValue] of Object.entries(payload)) {
+      const feature = registry.getByParamKey(paramKey);
+      if (!feature)
+        continue;
+      const normalized = feature.normalizeValue(rawValue);
+      if (!normalized)
+        continue;
+      if (feature.kind === "highlight") {
+        lightDecls.push(...resolveHighlightPseudoDecls(normalized, "light", highlightStyle));
+        darkDecls.push(...resolveHighlightPseudoDecls(normalized, "dark", highlightStyle));
+      } else {
+        for (const decl of feature.toCssDeclarations(normalized, { appearance: "light", highlightStyle })) {
+          const safe = sanitizeHighlightPseudoDecl(decl);
+          if (safe)
+            lightDecls.push(safe);
+        }
+        for (const decl of feature.toCssDeclarations(normalized, { appearance: "dark", highlightStyle })) {
+          const safe = sanitizeHighlightPseudoDecl(decl);
+          if (safe)
+            darkDecls.push(safe);
+        }
+      }
+    }
+    if (lightDecls.length > 0) {
+      rules.push(`::highlight(${name}) {
+  ${lightDecls.join(`;
+  `)};
+}`);
+    }
+    if (darkDecls.length > 0) {
+      rules.push(`:root.dark ::highlight(${name}) {
+  ${darkDecls.join(`;
+  `)};
+}`);
+    }
+  }
+  return rules.join(`
+
+`);
+}
+function resolveHighlightPseudoDecls(value, appearance, highlightStyle) {
+  const preset = getHighlightColorPreset(value);
+  let color = null;
+  if (preset) {
+    if (highlightStyle === "vivid") {
+      color = appearance === "dark" ? preset.vividDark ?? preset.dark : preset.vividLight ?? preset.light;
+    } else {
+      color = appearance === "dark" ? preset.dark : preset.light;
+    }
+  } else {
+    const hex = normalizeHexToken(value);
+    if (hex) {
+      color = appearance === "dark" ? hexToRgba(hex, highlightStyle === "vivid" ? 0.5 : 0.36) : highlightStyle === "vivid" ? hexTokenToCss(hex) : hexToRgba(hex, 0.72);
+    }
+  }
+  if (!color)
+    return [];
+  if (highlightStyle === "underline-bar") {
+    return [
+      "text-decoration-line: underline",
+      `text-decoration-color: ${color}`,
+      "text-decoration-thickness: 3px",
+      "text-underline-offset: 2px"
+    ];
+  }
+  return [`background-color: ${color}`];
+}
+function sanitizeHighlightPseudoDecl(decl) {
+  const cleaned = decl.replace(/\s*!important\s*$/i, "").trim();
+  if (/^(?:color|background-color|text-decoration(?:-[a-z]+)?|text-shadow)\s*:/i.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+function getCssHighlights() {
+  if (typeof globalThis === "undefined")
+    return null;
+  const cssGlobal = globalThis.CSS;
+  const HighlightCtor = globalThis.Highlight;
+  if (!cssGlobal?.highlights || typeof HighlightCtor !== "function")
+    return null;
+  return cssGlobal.highlights;
+}
+
+class CodeBlockFormatEngine {
+  context;
+  registry;
+  storeMap = {};
+  styleEl = null;
+  activeHighlightNames = new Set;
+  observer = null;
+  rafId = null;
+  activeNoteId = null;
+  highlightStyle = "soft";
+  disposed = false;
+  constructor(context, registry) {
+    this.context = context;
+    this.registry = registry;
+  }
+  async mount(highlightStyle) {
+    this.disposed = false;
+    this.highlightStyle = highlightStyle;
+    await this.loadFromStorage();
+    if (typeof document !== "undefined") {
+      if (!this.styleEl) {
+        const style = document.createElement("style");
+        style.setAttribute(CODE_BLOCK_STYLE_ATTR, "true");
+        document.head.appendChild(style);
+        this.styleEl = style;
+      }
+      this.startObserver();
+      await this.syncActiveNoteFromEditor();
+    }
+  }
+  setHighlightStyle(style) {
+    if (this.highlightStyle === style)
+      return;
+    this.highlightStyle = style;
+    this.renderActiveNoteHighlights();
+  }
+  detectSelection() {
+    return detectDomCodeBlockSelection();
+  }
+  async inspectSelection(domSel) {
+    const noteId = await this.resolveActiveNoteId();
+    if (!noteId)
+      return {};
+    const noteSpans = this.storeMap[noteId] ?? [];
+    const blockHash = hashCodeBlockText(domSel.blockText);
+    const matching = noteSpans.filter((span) => span.blockHash === blockHash || span.blockIndex === domSel.blockIndex);
+    const overlapping = [];
+    for (const span of matching) {
+      const resolved = resolveCodeBlockSpanOffsets(domSel.blockText, span);
+      if (!resolved)
+        continue;
+      if (resolved.end > domSel.start && resolved.start < domSel.end) {
+        overlapping.push(span.payload);
+      }
+    }
+    if (overlapping.length === 0)
+      return {};
+    const shared = {};
+    for (const [k, v] of Object.entries(overlapping[0])) {
+      if (overlapping.every((p) => p[k] === v)) {
+        shared[k] = v;
+      }
+    }
+    return shared;
+  }
+  async applyPatchToSelection(domSel, patch) {
+    const noteId = await this.resolveActiveNoteId();
+    if (!noteId)
+      return { changed: false };
+    this.activeNoteId = noteId;
+    const existingAll = this.storeMap[noteId] ?? [];
+    const blockHash = hashCodeBlockText(domSel.blockText);
+    const belongsToBlock = (span) => span.blockHash === blockHash || span.blockIndex === domSel.blockIndex && resolveCodeBlockSpanOffsets(domSel.blockText, span) !== null;
+    const otherBlockSpans = existingAll.filter((span) => !belongsToBlock(span));
+    const thisBlockSpans = existingAll.filter(belongsToBlock);
+    const { nextSpans, changed } = applyPatchToCodeBlockSpans(thisBlockSpans, domSel.start, domSel.end, domSel.blockIndex, domSel.blockText, patch);
+    if (!changed)
+      return { changed: false };
+    const mergedAll = [...otherBlockSpans, ...nextSpans];
+    if (mergedAll.length === 0) {
+      delete this.storeMap[noteId];
+    } else {
+      this.storeMap[noteId] = mergedAll;
+    }
+    await this.saveToStorage();
+    this.renderActiveNoteHighlights();
+    return { changed: true };
+  }
+  async stripNoteFormats(noteId) {
+    const targetId = noteId ?? await this.resolveActiveNoteId();
+    if (!targetId)
+      return 0;
+    const existing = this.storeMap[targetId];
+    if (!existing || existing.length === 0)
+      return 0;
+    const count = existing.length;
+    delete this.storeMap[targetId];
+    await this.saveToStorage();
+    this.renderActiveNoteHighlights();
+    return count;
+  }
+  async syncActiveNoteFromEditor() {
+    if (this.disposed)
+      return;
+    const noteId = await this.resolveActiveNoteId();
+    this.activeNoteId = noteId;
+    this.renderActiveNoteHighlights();
+  }
+  renderActiveNoteHighlights() {
+    if (this.disposed || typeof document === "undefined")
+      return;
+    const registry = getCssHighlights();
+    if (registry) {
+      for (const name of this.activeHighlightNames) {
+        registry.delete(name);
+      }
+    }
+    this.activeHighlightNames.clear();
+    if (!this.activeNoteId) {
+      if (this.styleEl)
+        this.styleEl.textContent = "";
+      return;
+    }
+    const spans = this.storeMap[this.activeNoteId];
+    if (!spans || spans.length === 0) {
+      if (this.styleEl)
+        this.styleEl.textContent = "";
+      return;
+    }
+    const codeBlocks = findEditorCodeBlocks(document);
+    if (codeBlocks.length === 0) {
+      if (this.styleEl)
+        this.styleEl.textContent = "";
+      return;
+    }
+    const blockInfos = codeBlocks.map((el, index) => {
+      const text = el.textContent ?? "";
+      return { el, index, text, hash: hashCodeBlockText(text) };
+    });
+    const groupedRanges = new Map;
+    for (const span of spans) {
+      const targetBlock = blockInfos.find((b) => b.index === span.blockIndex && b.hash === span.blockHash) ?? blockInfos.find((b) => b.hash === span.blockHash) ?? blockInfos.find((b) => b.index === span.blockIndex && resolveCodeBlockSpanOffsets(b.text, span) !== null) ?? blockInfos.find((b) => resolveCodeBlockSpanOffsets(b.text, span) !== null);
+      if (!targetBlock)
+        continue;
+      const offsets = resolveCodeBlockSpanOffsets(targetBlock.text, span);
+      if (!offsets)
+        continue;
+      const range = createRangeForOffsets(targetBlock.el, offsets.start, offsets.end);
+      if (!range)
+        continue;
+      const name = payloadToHighlightName(span.payload);
+      if (!name)
+        continue;
+      let bucket = groupedRanges.get(name);
+      if (!bucket) {
+        bucket = { payload: span.payload, ranges: [] };
+        groupedRanges.set(name, bucket);
+      }
+      bucket.ranges.push(range);
+    }
+    const HighlightCtor = globalThis.Highlight;
+    const activePayloads = [];
+    for (const [name, bucket] of groupedRanges.entries()) {
+      if (bucket.ranges.length === 0)
+        continue;
+      activePayloads.push(bucket.payload);
+      if (registry && typeof HighlightCtor === "function") {
+        registry.set(name, new HighlightCtor(...bucket.ranges));
+        this.activeHighlightNames.add(name);
+      }
+    }
+    if (this.styleEl) {
+      this.styleEl.textContent = buildCodeBlockHighlightCss(activePayloads, this.registry, this.highlightStyle);
+    }
+  }
+  dispose() {
+    this.disposed = true;
+    if (this.rafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.observer?.disconnect();
+    this.observer = null;
+    const registry = getCssHighlights();
+    if (registry) {
+      for (const name of this.activeHighlightNames) {
+        registry.delete(name);
+      }
+    }
+    this.activeHighlightNames.clear();
+    this.styleEl?.remove();
+    this.styleEl = null;
+  }
+  startObserver() {
+    if (typeof MutationObserver === "undefined" || !document.body)
+      return;
+    this.observer?.disconnect();
+    this.observer = new MutationObserver(() => {
+      if (this.disposed)
+        return;
+      this.scheduleRefresh();
+    });
+    this.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  }
+  scheduleRefresh() {
+    if (this.rafId !== null)
+      return;
+    const schedule = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => window.setTimeout(() => cb(Date.now()), 32);
+    this.rafId = schedule(() => {
+      this.rafId = null;
+      if (!this.disposed) {
+        this.syncActiveNoteFromEditor();
+      }
+    });
+  }
+  async resolveActiveNoteId() {
+    try {
+      const doc = await this.context.editor.getDocument();
+      if (doc?.noteId)
+        return doc.noteId;
+    } catch {}
+    try {
+      const sel = await this.context.editor.getSelection();
+      if (sel?.noteId)
+        return sel.noteId;
+    } catch {}
+    return this.activeNoteId;
+  }
+  async loadFromStorage() {
+    try {
+      const saved = await this.context.storage.get(STORAGE_KEY_CODE_BLOCKS);
+      if (saved && typeof saved === "object") {
+        this.storeMap = { ...saved };
+      }
+    } catch {
+      this.storeMap = {};
+    }
+  }
+  async saveToStorage() {
+    try {
+      await this.context.storage.set(STORAGE_KEY_CODE_BLOCKS, this.storeMap);
+    } catch {}
+  }
+}
+
 // src/core/state-store.ts
 var STORAGE_KEY_STATE = "rich-format-state-v1";
 var MAX_RECENT_PER_FEATURE = 8;
@@ -275,82 +962,31 @@ class PluginStateStore {
   }
 }
 
-// src/core/format-codec.ts
-var FORMAT_HREF_PREFIX = "#eefmt";
-var FORMAT_HREF_QUERY_PREFIX = "#eefmt?";
-var SAFE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,15}$/;
-var SAFE_VALUE_PATTERN = /^[a-z0-9_-]{1,32}$/i;
-function isFormatHref(href) {
-  if (typeof href !== "string")
-    return false;
-  const trimmed = href.trim();
-  return trimmed === FORMAT_HREF_PREFIX || trimmed.startsWith(FORMAT_HREF_QUERY_PREFIX);
-}
-function parseFormatHref(href) {
-  if (!isFormatHref(href))
-    return null;
-  const trimmed = href.trim();
-  if (trimmed === FORMAT_HREF_PREFIX)
-    return {};
-  const query = trimmed.slice(FORMAT_HREF_QUERY_PREFIX.length);
-  if (!query)
-    return {};
-  const payload = {};
-  for (const part of query.split("&")) {
-    if (!part)
-      continue;
-    const eqIndex = part.indexOf("=");
-    if (eqIndex <= 0)
-      continue;
-    const rawKey = decodeSafe(part.slice(0, eqIndex)).toLowerCase();
-    const rawVal = decodeSafe(part.slice(eqIndex + 1));
-    if (!SAFE_KEY_PATTERN.test(rawKey) || !SAFE_VALUE_PATTERN.test(rawVal))
-      continue;
-    payload[rawKey] = rawVal.toLowerCase();
-  }
-  return payload;
-}
-function encodeFormatHref(payload) {
-  const entries = Object.entries(payload).filter(([key, val]) => SAFE_KEY_PATTERN.test(key) && SAFE_VALUE_PATTERN.test(val)).sort(([a], [b]) => a.localeCompare(b));
-  if (entries.length === 0)
-    return null;
-  const query = entries.map(([key, val]) => `${key}=${val.toLowerCase()}`).join("&");
-  return `${FORMAT_HREF_QUERY_PREFIX}${query}`;
-}
-function mergeFormatPayload(existing, patch) {
-  const next = { ...existing ?? {} };
-  for (const [key, value] of Object.entries(patch)) {
-    const normalizedKey = key.toLowerCase();
-    if (!SAFE_KEY_PATTERN.test(normalizedKey))
-      continue;
-    if (value === null) {
-      delete next[normalizedKey];
-    } else if (typeof value === "string" && SAFE_VALUE_PATTERN.test(value)) {
-      next[normalizedKey] = value.toLowerCase();
-    }
-  }
-  return next;
-}
-function decodeSafe(value) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 // src/core/markdown-transformer.ts
 var BLOCK_PREFIX_REGEX = /^(\s*(?:(?:>\s*)+)?(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?))(.*)$/;
 var HORIZONTAL_RULE_REGEX = /^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})\s*$/;
 var FENCE_OPEN_REGEX = /^\s*(`{3,}|~{3,})/;
-function transformMarkdownSelection(markdown, patch) {
+function unwrapOuterBlockquotePrefix(markdown) {
+  const lines = markdown.split(`
+`);
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  if (nonEmpty.length === 0)
+    return markdown;
+  if (!nonEmpty.every((line) => /^\s*>/.test(line)))
+    return markdown;
+  return lines.map((line) => line.replace(/^\s*>[ \t]?/, "")).join(`
+`);
+}
+function transformMarkdownSelection(markdown, patch, options) {
   if (!markdown)
     return markdown;
-  if (!markdown.includes(`
+  const prepared = options?.insideBlockquote && markdown.includes(`
+`) ? unwrapOuterBlockquotePrefix(markdown) : markdown;
+  if (!prepared.includes(`
 `)) {
-    return transformBlockLine(markdown, patch);
+    return transformBlockLine(prepared, patch);
   }
-  const lines = markdown.split(`
+  const lines = prepared.split(`
 `);
   const output = [];
   let activeFenceChar = null;
@@ -378,25 +1014,40 @@ function transformMarkdownSelection(markdown, patch) {
   return output.join(`
 `);
 }
+function splitTrailingHardBreak(text) {
+  const trailingSlashes = text.match(/\\+$/);
+  if (trailingSlashes && trailingSlashes[0].length % 2 === 1) {
+    return { body: text.slice(0, -1), suffix: "\\" };
+  }
+  const trailingSpaces = text.match(/ {2,}$/);
+  if (trailingSpaces) {
+    return { body: text.slice(0, -trailingSpaces[0].length), suffix: trailingSpaces[0] };
+  }
+  return { body: text, suffix: "" };
+}
 function transformBlockLine(line, patch) {
   if (!line.trim() || HORIZONTAL_RULE_REGEX.test(line)) {
     return line;
   }
-  const prefixMatch = line.match(BLOCK_PREFIX_REGEX);
+  const { body, suffix } = splitTrailingHardBreak(line);
+  if (!body.trim()) {
+    return line;
+  }
+  const prefixMatch = body.match(BLOCK_PREFIX_REGEX);
   if (prefixMatch) {
     const [, prefix, content] = prefixMatch;
     if (!content.trim())
       return line;
-    return prefix + transformInlineMarkdown(content, patch);
+    return prefix + transformInlineMarkdown(content, patch) + suffix;
   }
-  const quoteMatch = line.match(/^(\s*(?:>\s*)+)(.*)$/);
+  const quoteMatch = body.match(/^(\s*(?:>\s*)+)(.*)$/);
   if (quoteMatch) {
     const [, prefix, content] = quoteMatch;
     if (!content.trim())
       return line;
-    return prefix + transformInlineMarkdown(content, patch);
+    return prefix + transformInlineMarkdown(content, patch) + suffix;
   }
-  return transformInlineMarkdown(line, patch);
+  return transformInlineMarkdown(body, patch) + suffix;
 }
 function transformInlineMarkdown(inline, patch) {
   const segments = tokenizeInline(inline);
@@ -699,7 +1350,8 @@ class MarkdownFragmentBackend {
       return { status: "empty-selection" };
     }
     const source = selection.contentMarkdown || selection.text;
-    const nextMarkdown = transformMarkdownSelection(source, patch);
+    const insideBlockquote = isDomSelectionInsideSingleBlockquote();
+    const nextMarkdown = transformMarkdownSelection(source, patch, { insideBlockquote });
     if (nextMarkdown === source) {
       return { status: "applied", changed: false, selection };
     }
@@ -741,18 +1393,37 @@ var PLUGIN_BASE_CSS = `
 .edgeever-editor .ProseMirror a[href^="#eefmt"]:hover,
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"],
 :root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:hover,
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"],
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:hover,
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"],
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:hover,
 .markdown-content a[href^="#eefmt"],
 .markdown-content a[href^="#eefmt"]:hover,
 a[href^="#eefmt"],
 a[href^="#eefmt"]:hover {
-  color: inherit !important;
   text-decoration: none !important;
   border-bottom: none !important;
   cursor: text !important;
   font-weight: inherit;
   transition: none !important;
+}
+
+/* Only inherit link color when no explicit font color (fg=) is set */
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.ProseMirror a[href^="#eefmt"]:not([href*="fg="]):hover,
+.edgeever-editor .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+:root[data-edgeever-extension-theme] .ProseMirror a[href^="#eefmt"]:not([href*="fg="]),
+.markdown-content a[href^="#eefmt"]:not([href*="fg="]),
+a[href^="#eefmt"]:not([href*="fg="]) {
+  color: inherit !important;
 }
 
 /* ============================================================================
@@ -1199,15 +1870,25 @@ function buildDynamicFormatCss(hrefs, registry, highlightStyle) {
     if (lightDecls.length === 0 && darkDecls.length === 0)
       continue;
     const escaped = escapeCssAttrValue(rawHref);
+    const hasFg = Boolean(payload.fg);
+    const hasBg = Boolean(payload.bg);
     const baseSelector = [
       `.ProseMirror a[href="${escaped}"]`,
       `.ProseMirror a[href="${escaped}"]:hover`,
+      `.ProseMirror blockquote a[href="${escaped}"]`,
+      `.ProseMirror blockquote a[href="${escaped}"]:hover`,
       `.edgeever-editor .ProseMirror a[href="${escaped}"]`,
       `.edgeever-editor .ProseMirror a[href="${escaped}"]:hover`,
       `.edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]`,
       `.edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]:hover`,
+      `.edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]`,
+      `.edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]:hover`,
       `.markdown-content a[href="${escaped}"]`,
       `.markdown-content a[href="${escaped}"]:hover`,
+      `.markdown-content blockquote a[href="${escaped}"]`,
+      `.markdown-content blockquote a[href="${escaped}"]:hover`,
       `a[href="${escaped}"]`,
       `a[href="${escaped}"]:hover`
     ].join(`,
@@ -1215,12 +1896,20 @@ function buildDynamicFormatCss(hrefs, registry, highlightStyle) {
     const darkSelector = [
       `:root.dark .ProseMirror a[href="${escaped}"]`,
       `:root.dark .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark .ProseMirror blockquote a[href="${escaped}"]`,
+      `:root.dark .ProseMirror blockquote a[href="${escaped}"]:hover`,
       `:root.dark .edgeever-editor .ProseMirror a[href="${escaped}"]`,
       `:root.dark .edgeever-editor .ProseMirror a[href="${escaped}"]:hover`,
       `:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]`,
       `:root.dark .edgeever-editor[data-note-palette] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root.dark .edgeever-editor[data-editor-theme] .ProseMirror a[href="${escaped}"]:hover`,
+      `:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]`,
+      `:root.dark[data-edgeever-extension-theme] .ProseMirror a[href="${escaped}"]:hover`,
       `:root.dark .markdown-content a[href="${escaped}"]`,
       `:root.dark .markdown-content a[href="${escaped}"]:hover`,
+      `:root.dark .markdown-content blockquote a[href="${escaped}"]`,
+      `:root.dark .markdown-content blockquote a[href="${escaped}"]:hover`,
       `:root.dark a[href="${escaped}"]`,
       `:root.dark a[href="${escaped}"]:hover`
     ].join(`,
@@ -1235,6 +1924,16 @@ function buildDynamicFormatCss(hrefs, registry, highlightStyle) {
       rules.push(`${darkSelector} {
   ${darkDecls.join(`;
   `)};
+}`);
+    }
+    if (hasFg) {
+      rules.push(`a[href="${escaped}"] :is(strong, b, em, i, s, del, code, span) {
+  color: inherit !important;
+}`);
+    }
+    if (hasBg) {
+      rules.push(`a[href="${escaped}"] code {
+  background-color: transparent !important;
 }`);
     }
   }
@@ -1716,6 +2415,7 @@ function registerFormatStudioPanel(context, controller) {
     presentation: "dialog",
     mount(container, mountContext) {
       const m = getMessages();
+      const codeBlockSnap = controller.codeBlockEngine?.detectSelection() ?? null;
       mountContext?.shell?.set({
         title: m.pluginTitle,
         subtitle: m.panelSubtitle
@@ -1761,7 +2461,9 @@ function registerFormatStudioPanel(context, controller) {
       applyCombinedBtn.className = "ee-rf-panel-btn ee-rf-panel-btn-primary";
       applyCombinedBtn.textContent = m.panelApplyToSelection;
       applyCombinedBtn.addEventListener("click", async () => {
-        const ok = await controller.applyCombinedPatch(draft);
+        const ok = await controller.applyCombinedPatch(draft, {
+          codeBlockSelection: codeBlockSnap
+        });
         if (ok) {
           mountContext?.requestClose?.();
         }
@@ -1771,7 +2473,9 @@ function registerFormatStudioPanel(context, controller) {
       clearSelBtn.className = "ee-rf-panel-btn";
       clearSelBtn.textContent = m.clearAllStyles;
       clearSelBtn.addEventListener("click", async () => {
-        const ok = await controller.clearAllSelectionFormats();
+        const ok = await controller.clearAllSelectionFormats({
+          codeBlockSelection: codeBlockSnap
+        });
         if (ok) {
           mountContext?.requestClose?.();
         }
@@ -1955,12 +2659,22 @@ class FormatController {
   backend;
   store;
   styleEngine;
-  constructor(context, registry, backend, store, styleEngine) {
+  codeBlockEngine;
+  constructor(context, registry, backend, store, styleEngine, codeBlockEngine) {
     this.context = context;
     this.registry = registry;
     this.backend = backend;
     this.store = store;
     this.styleEngine = styleEngine;
+    this.codeBlockEngine = codeBlockEngine;
+  }
+  async inspectActiveSelection(codeBlockSelection) {
+    const cbSel = codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
+    if (cbSel && this.codeBlockEngine) {
+      return this.codeBlockEngine.inspectSelection(cbSel);
+    }
+    const inspection = await this.backend.inspectSelection();
+    return inspection.activeValues;
   }
   async applyFeatureValue(featureId, rawValue, options) {
     const messages = getMessages();
@@ -1970,6 +2684,12 @@ class FormatController {
     const normalized = feature.normalizeValue(rawValue);
     if (!normalized)
       return false;
+    const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
+    if (cbSel && this.codeBlockEngine) {
+      await this.codeBlockEngine.applyPatchToSelection(cbSel, { [feature.paramKey]: normalized });
+      await this.store.recordUsage(feature.id, normalized);
+      return true;
+    }
     this.styleEngine.ensureHref(encodeFormatHref({ [feature.paramKey]: normalized }));
     const outcome = await this.backend.applyPatch({ [feature.paramKey]: normalized });
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
@@ -2003,6 +2723,14 @@ class FormatController {
     }
     if (Object.keys(normalizedPatch).length === 0)
       return false;
+    const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
+    if (cbSel && this.codeBlockEngine) {
+      await this.codeBlockEngine.applyPatchToSelection(cbSel, normalizedPatch);
+      for (const item of recordList) {
+        await this.store.recordUsage(item.feature.id, item.value);
+      }
+      return true;
+    }
     const previewPayload = {};
     for (const [k, v] of Object.entries(normalizedPatch)) {
       if (typeof v === "string")
@@ -2029,11 +2757,21 @@ class FormatController {
     const value = this.store.getLastValue(feature.id, fallback);
     return this.applyFeatureValue(feature.id, value);
   }
-  async clearFeature(featureId) {
+  async clearFeature(featureId, options) {
     const messages = getMessages();
     const feature = this.registry.getById(featureId);
     if (!feature)
       return false;
+    const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
+    if (cbSel && this.codeBlockEngine) {
+      const { changed } = await this.codeBlockEngine.applyPatchToSelection(cbSel, {
+        [feature.paramKey]: null
+      });
+      if (!changed && !options?.silent) {
+        this.context.ui.showNotice(messages.noStyledTextInSelection);
+      }
+      return changed;
+    }
     const outcome = await this.backend.applyPatch({ [feature.paramKey]: null });
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       this.context.ui.showNotice(messages.selectTextFirst);
@@ -2045,8 +2783,18 @@ class FormatController {
     }
     return true;
   }
-  async clearAllSelectionFormats() {
+  async clearAllSelectionFormats(options) {
     const messages = getMessages();
+    const cbSel = options?.codeBlockSelection ?? this.codeBlockEngine?.detectSelection() ?? null;
+    if (cbSel && this.codeBlockEngine) {
+      const { changed } = await this.codeBlockEngine.applyPatchToSelection(cbSel, null);
+      if (!changed) {
+        this.context.ui.showNotice(messages.noStyledTextInSelection);
+        return false;
+      }
+      this.context.ui.showNotice(messages.clearedSelectionStyles);
+      return true;
+    }
     const outcome = await this.backend.applyPatch(null);
     if (outcome.status === "no-editor" || outcome.status === "empty-selection") {
       this.context.ui.showNotice(messages.selectTextFirst);
@@ -2061,16 +2809,19 @@ class FormatController {
   }
   async stripCurrentNoteFormats() {
     const messages = getMessages();
-    const outcome = await this.backend.stripDocumentFormats();
-    if (outcome.status === "no-editor") {
+    const mdOutcome = await this.backend.stripDocumentFormats();
+    const cbCount = this.codeBlockEngine ? await this.codeBlockEngine.stripNoteFormats() : 0;
+    if (mdOutcome.status === "no-editor" && cbCount === 0) {
       this.context.ui.showNotice(messages.selectTextFirst);
       return false;
     }
-    if (outcome.status === "unchanged") {
+    const mdCount = mdOutcome.status === "stripped" ? mdOutcome.count : 0;
+    const total = mdCount + cbCount;
+    if (total === 0) {
       this.context.ui.showNotice(messages.noStyledTextInNote);
       return false;
     }
-    this.context.ui.showNotice(messages.noteStylesCleared(outcome.count));
+    this.context.ui.showNotice(messages.noteStylesCleared(total));
     return true;
   }
 }
@@ -2481,16 +3232,21 @@ function createFormatControlsGroup(controller, popover, options) {
     caretBtn.appendChild(createChevronDownIcon());
     caretBtn.addEventListener("click", async (event) => {
       event.stopPropagation();
-      const inspection = await controller.backend.inspectSelection();
+      const codeBlockSnap = controller.codeBlockEngine?.detectSelection() ?? null;
+      const activeValues = await controller.inspectActiveSelection(codeBlockSnap);
       popover.open({
         feature,
         anchorRect: split.getBoundingClientRect(),
-        activeValue: inspection.activeValues[feature.paramKey] ?? null,
+        activeValue: activeValues[feature.paramKey] ?? null,
         onSelect: async (value) => {
-          await controller.applyFeatureValue(feature.id, value);
+          await controller.applyFeatureValue(feature.id, value, {
+            codeBlockSelection: codeBlockSnap
+          });
         },
         onClear: async () => {
-          await controller.clearFeature(feature.id);
+          await controller.clearFeature(feature.id, {
+            codeBlockSelection: codeBlockSnap
+          });
         }
       });
     });
@@ -2824,10 +3580,13 @@ var plugin = {
     const store = new PluginStateStore(context);
     const backend = resolveEditorFormatBackend(context);
     const styleEngine = new DynamicStyleEngine(registry);
-    const controller = new FormatController(context, registry, backend, store, styleEngine);
+    const codeBlockEngine = new CodeBlockFormatEngine(context, registry);
+    const controller = new FormatController(context, registry, backend, store, styleEngine, codeBlockEngine);
     await store.load();
     styleEngine.mount(store.getConfig().highlightStyle);
     disposers.push(() => styleEngine.dispose());
+    await codeBlockEngine.mount(store.getConfig().highlightStyle);
+    disposers.push(() => codeBlockEngine.dispose());
     disposers.push(installFormatLinkClickGuard());
     disposers.push(registerFormatStudioPanel(context, controller));
     disposers.push(registerPluginCommands(context, controller));
@@ -2838,6 +3597,7 @@ var plugin = {
     const applyUiMode = () => {
       const { uiMode, highlightStyle } = store.getConfig();
       styleEngine.setHighlightStyle(highlightStyle);
+      codeBlockEngine.setHighlightStyle(highlightStyle);
       toolbarInjector.setEnabled(uiMode === "toolbar-and-floating" || uiMode === "toolbar-only");
       floatingBar.setEnabled(uiMode === "toolbar-and-floating" || uiMode === "floating-only");
       toolbarInjector.syncIndicators();
@@ -2856,6 +3616,17 @@ var plugin = {
     disposers.push(context.events.on("theme.changed", (payload) => {
       if (payload && (payload.appearance === "dark" || payload.appearance === "light")) {
         store.setAppearance(payload.appearance);
+      }
+    }));
+    disposers.push(context.events.on("note.updated", () => {
+      codeBlockEngine.syncActiveNoteFromEditor();
+    }));
+    disposers.push(context.events.on("note.created", () => {
+      codeBlockEngine.syncActiveNoteFromEditor();
+    }));
+    disposers.push(context.events.on("note.deleted", ({ noteId }) => {
+      if (noteId) {
+        codeBlockEngine.stripNoteFormats(noteId);
       }
     }));
     return () => {
