@@ -1,0 +1,184 @@
+{
+  "type": "plugin",
+  "id": "io.edgeever.rich-format",
+  "name": "Rich Text Format",
+  "version": "1.0.0",
+  "apiVersion": "2",
+  "settingsUi": "host",
+  "description": "Add font color and text highlight color to EdgeEver Notes with an extensible formatting engine.",
+  "author": "WencaiCheng",
+  "entry": "./main.js",
+  "platforms": ["web", "desktop"],
+  "permissions": [
+    "editor:read",
+    "editor:write",
+    "ui:commands",
+    "ui:notices",
+    "ui:panels",
+    "storage"
+  ],
+  "locales": {
+    "zh-CN": {
+      "name": "富文本样式增强（字体颜色与高亮）",
+      "description": "为 EdgeEver 笔记增加字体颜色、文本突出显示（高亮）颜色及可扩展的行内样式能力，支持亮/暗模式自适应与自定义色板。"
+    },
+    "en-US": {
+      "name": "Rich Text Format (Color & Highlight)",
+      "description": "Add font color, text highlight color, and extensible inline formatting to EdgeEver Notes with light/dark adaptation and custom palettes."
+    }
+  },
+  "settings": {
+    "fields": [
+      {
+        "key": "ui_mode",
+        "type": "select",
+        "label": "Formatting Controls Display",
+        "description": "Choose where font color and highlight controls appear. Commands and palette panel are always available even if EdgeEver updates its toolbar layout.",
+        "default": "toolbar-and-floating",
+        "options": [
+          { "value": "toolbar-and-floating", "label": "Editor toolbar + selection floating bar" },
+          { "value": "toolbar-only", "label": "Editor toolbar only" },
+          { "value": "floating-only", "label": "Selection floating bar only" },
+          { "value": "commands-only", "label": "Commands & panel only (zero DOM injection)" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "样式控件显示方式",
+            "description": "选择字体颜色与高亮控件的展示位置。即使 EdgeEver 后续更新工具栏结构，命令与样式面板也始终可用。",
+            "options": {
+              "toolbar-and-floating": "编辑器工具栏 + 选区悬浮条（推荐）",
+              "toolbar-only": "仅编辑器工具栏",
+              "floating-only": "仅选区悬浮条",
+              "commands-only": "仅命令与面板（不注入编辑器 DOM）"
+            }
+          }
+        }
+      },
+      {
+        "key": "default_text_color",
+        "type": "select",
+        "label": "Quick Font Color",
+        "description": "Color applied when clicking the quick font color button or pressing the shortcut.",
+        "default": "red",
+        "options": [
+          { "value": "red", "label": "Red" },
+          { "value": "orange", "label": "Orange" },
+          { "value": "amber", "label": "Amber" },
+          { "value": "green", "label": "Green" },
+          { "value": "teal", "label": "Teal" },
+          { "value": "blue", "label": "Blue" },
+          { "value": "indigo", "label": "Indigo" },
+          { "value": "purple", "label": "Purple" },
+          { "value": "pink", "label": "Pink" },
+          { "value": "gray", "label": "Gray" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "默认快捷字体颜色",
+            "description": "点击快捷字体颜色按钮或按下快捷键时默认应用的颜色。",
+            "options": {
+              "red": "红色",
+              "orange": "橙色",
+              "amber": "琥珀色",
+              "green": "绿色",
+              "teal": "青色",
+              "blue": "蓝色",
+              "indigo": "靛蓝色",
+              "purple": "紫色",
+              "pink": "粉色",
+              "gray": "灰色"
+            }
+          }
+        }
+      },
+      {
+        "key": "default_highlight_color",
+        "type": "select",
+        "label": "Quick Highlight Color",
+        "description": "Background highlight applied when clicking the quick highlight button or pressing the shortcut.",
+        "default": "yellow",
+        "options": [
+          { "value": "yellow", "label": "Yellow" },
+          { "value": "amber", "label": "Warm Amber" },
+          { "value": "red", "label": "Soft Red" },
+          { "value": "pink", "label": "Soft Pink" },
+          { "value": "purple", "label": "Soft Purple" },
+          { "value": "blue", "label": "Soft Blue" },
+          { "value": "cyan", "label": "Soft Cyan" },
+          { "value": "green", "label": "Soft Green" },
+          { "value": "lime", "label": "Soft Lime" },
+          { "value": "gray", "label": "Soft Gray" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "默认快捷高亮颜色",
+            "description": "点击快捷突出显示按钮或按下快捷键时默认应用的高亮背景色。",
+            "options": {
+              "yellow": "明黄",
+              "amber": "暖橙",
+              "red": "浅红",
+              "pink": "浅粉",
+              "purple": "浅紫",
+              "blue": "浅蓝",
+              "cyan": "浅青",
+              "green": "浅绿",
+              "lime": "嫩绿",
+              "gray": "浅灰"
+            }
+          }
+        }
+      },
+      {
+        "key": "highlight_style",
+        "type": "select",
+        "label": "Highlight Visual Style",
+        "description": "Choose how text highlights are rendered inside notes.",
+        "default": "soft",
+        "options": [
+          { "value": "soft", "label": "Soft Rounded Pill" },
+          { "value": "vivid", "label": "Vivid Marker" },
+          { "value": "underline-bar", "label": "Bottom Marker Stroke" }
+        ],
+        "locales": {
+          "zh-CN": {
+            "label": "高亮渲染风格",
+            "description": "选择文本突出显示在笔记中的视觉表现形式。",
+            "options": {
+              "soft": "柔和圆角高亮（推荐）",
+              "vivid": "高饱和荧光笔",
+              "underline-bar": "底部荧光下划线"
+            }
+          }
+        }
+      },
+      {
+        "key": "custom_colors",
+        "type": "text",
+        "label": "Custom Palette (Hex Colors)",
+        "description": "Optional comma-separated hex colors (e.g. #e11d48, #0ea5e9, #fef08a) appended to the color pickers.",
+        "placeholder": "#e11d48, #0ea5e9, #10b981, #fef08a",
+        "default": "",
+        "locales": {
+          "zh-CN": {
+            "label": "自定义扩展色板（Hex）",
+            "description": "可选，用逗号分隔的十六进制颜色（如 #e11d48, #0ea5e9, #fef08a），会追加到颜色选择器中。",
+            "placeholder": "#e11d48, #0ea5e9, #10b981, #fef08a"
+          }
+        }
+      },
+      {
+        "key": "enable_shortcuts",
+        "type": "boolean",
+        "label": "Enable Keyboard Shortcuts",
+        "description": "Alt+Shift+C applies quick font color, Alt+Shift+H applies quick highlight, Alt+Shift+X clears text styles.",
+        "default": true,
+        "locales": {
+          "zh-CN": {
+            "label": "启用快捷键",
+            "description": "Alt+Shift+C 快速应用字体颜色，Alt+Shift+H 快速应用高亮，Alt+Shift+X 清除样式。"
+          }
+        }
+      }
+    ]
+  }
+}

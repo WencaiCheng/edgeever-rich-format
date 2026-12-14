@@ -1,0 +1,16 @@
+{
+  "name": "edgeever-rich-format",
+  "version": "1.0.0",
+  "description": "Extensible text color, highlight color, and inline rich formatting plugin for EdgeEver Notes.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "typecheck": "bunx tsc --noEmit",
+    "test": "bun test",
+    "verify": "bun run build && bun test"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}
